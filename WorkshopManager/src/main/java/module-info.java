@@ -1,16 +1,20 @@
-module com.almacen.workshopmanager {
+module com.lossantos.workshopmanager {
     requires javafx.controls;
     requires javafx.fxml;
-    requires javafx.web;
+    requires javafx.graphics;
+    requires com.fasterxml.jackson.databind;
+    requires com.fasterxml.jackson.datatype.jsr310;
+    requires java.net.http;
+    requires java.prefs;
 
-    requires org.controlsfx.controls;
-    requires com.dlsc.formsfx;
-    requires net.synedra.validatorfx;
-    requires org.kordamp.ikonli.javafx;
-    requires org.kordamp.bootstrapfx.core;
-    requires eu.hansolo.tilesfx;
-    requires com.almasb.fxgl.all;
+    opens com.lossantos.workshopmanager.app to javafx.graphics, javafx.fxml;
+    opens com.lossantos.workshopmanager.model to com.fasterxml.jackson.databind;
 
-    opens com.almacen.workshopmanager to javafx.fxml;
-    exports com.almacen.workshopmanager;
+    exports com.lossantos.workshopmanager.app;
+    exports com.lossantos.workshopmanager.config;
+    exports com.lossantos.workshopmanager.model;
+    exports com.lossantos.workshopmanager.service;
+    exports com.lossantos.workshopmanager.util;
+    exports com.lossantos.workshopmanager.view;
+    exports com.lossantos.workshopmanager.view.components;
 }
