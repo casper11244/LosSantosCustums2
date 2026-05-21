@@ -1,127 +1,99 @@
 package com.lossantos.mechanic.view.components;
 
-import com.lossantos.mechanic.config.AppTheme;
-import com.lossantos.mechanic.service.ApiService;
+import com.lossantos.mechanic.config.ApiConfig;
+import com.lossantos.mechanic.util.Animations;
 import com.lossantos.mechanic.util.Icons;
-import com.lossantos.mechanic.util.ThemeManager;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
-import javafx.scene.shape.Circle;
-import javafx.scene.text.Text;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
 
 /**
- * Barra superior de la aplicacion del Mecanico.
+ * Barra superior de la interfaz del Mecanico.
  *
- * <p>Muestra el titulo de la seccion activa, un boton para alternar el tema
- * y la tarjeta de identidad del mecanico que ha iniciado sesion (nombre y
- * especialidad).</p>
+ * <p>Muestra el titulo de la seccion actual, un indicador del servidor
+ * configurado (con punto de estado animado) y un acceso rapido de
+ * notificaciones.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 2.0.0
  */
 public class TopBar extends HBox {
 
-    /** Etiqueta con el titulo de la seccion actual. */
-    private final Text sectionTitle = new Text("Panel");
+    /** Etiqueta con el titulo de la seccion activa. */
+    private final Label sectionTitle = new Label("Panel de Resumen");
+
+    /** Etiqueta con la direccion del servidor. */
+    private final Label serverLbl = new Label();
 
     /**
      * Construye la barra superior.
      */
     public TopBar() {
-        build();
-    }
-
-    /**
-     * Ensambla el contenido de la barra superior.
-     */
-    private void build() {
         getStyleClass().add("topbar");
         setAlignment(Pos.CENTER_LEFT);
-        setPadding(new Insets(16, 24, 16, 24));
-        setSpacing(16);
+        setPadding(new Insets(0, 24, 0, 24));
+        setMinHeight(64);
+        setPrefHeight(64);
 
-        // --- Titulo de seccion ---
+        // ---- Titulo de seccion ----
         sectionTitle.getStyleClass().add("topbar-title");
 
-        // --- Espaciador flexible ---
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        // --- Boton de cambio de tema ---
-        Button themeBtn = new Button();
-        themeBtn.setGraphic(Icons.dashboard());
-        themeBtn.getStyleClass().addAll("btn", "btn-ghost", "btn-icon-only");
-        themeBtn.setOnAction(e -> {
-            ThemeManager.getInstance().toggleTheme();
-            updateThemeTooltip(themeBtn);
-        });
-        updateThemeTooltip(themeBtn);
+        // ---- Indicador de servidor ----
+        StackPane statusDot = new StackPane();
+        statusDot.getStyleClass().add("status-dot");
+        Animations.pulseGlow(statusDot, Color.web("#10b981"));
 
-        // --- Tarjeta de usuario (mecanico) ---
-        HBox userCard = buildUserCard();
+        serverLbl.setText("Servidor: " + ApiConfig.getInstance().getHost());
+        serverLbl.getStyleClass().add("server-label");
 
-        getChildren().addAll(sectionTitle, spacer, themeBtn, userCard);
+        HBox serverChip = new HBox(8, statusDot, serverLbl);
+        serverChip.getStyleClass().add("server-chip");
+        serverChip.setAlignment(Pos.CENTER_LEFT);
+
+        // ---- Boton de notificaciones ----
+        SVGPath bellIcon = Icons.bell();
+        bellIcon.getStyleClass().add("topbar-icon");
+        StackPane bell = new StackPane(bellIcon);
+        bell.getStyleClass().add("topbar-icon-btn");
+
+        StackPane badge = new StackPane(new Label("3"));
+        badge.getStyleClass().add("notif-badge");
+
+        StackPane bellWrap = new StackPane(bell, badge);
+        StackPane.setAlignment(badge, Pos.TOP_RIGHT);
+        Animations.attachPressBounce(bellWrap);
+
+        getChildren().addAll(sectionTitle, spacer, serverChip, bellWrap);
+
+        // Refresca la etiqueta del servidor si cambia la configuracion
+        com.lossantos.mechanic.util.ApiEventBus.getInstance()
+                .addListener(this::refreshServerLabel);
     }
 
     /**
-     * Construye la tarjeta con la identidad del mecanico activo.
+     * Actualiza el titulo mostrado en la barra superior.
      *
-     * @return contenedor con avatar, nombre y especialidad
-     */
-    private HBox buildUserCard() {
-        var mecanico = ApiService.mecanicoActual();
-
-        // Avatar: circulo con la inicial del mecanico
-        Circle avatar = new Circle(20);
-        avatar.getStyleClass().add("user-avatar");
-
-        String inicial = mecanico.nombreCompleto().isBlank()
-                ? "M"
-                : mecanico.nombreCompleto().substring(0, 1).toUpperCase();
-        Label initialLabel = new Label(inicial);
-        initialLabel.getStyleClass().add("user-avatar-initial");
-
-        javafx.scene.layout.StackPane avatarPane =
-                new javafx.scene.layout.StackPane(avatar, initialLabel);
-
-        // Nombre y rol
-        Label name = new Label(mecanico.nombreCompleto());
-        name.getStyleClass().add("user-name");
-        Label role = new Label("Mecanico - " + mecanico.especialidad());
-        role.getStyleClass().add("user-role");
-        VBox userInfo = new VBox(2, name, role);
-
-        HBox card = new HBox(12, avatarPane, userInfo);
-        card.getStyleClass().add("user-card");
-        card.setAlignment(Pos.CENTER_LEFT);
-        card.setPadding(new Insets(6, 14, 6, 6));
-        return card;
-    }
-
-    /**
-     * Actualiza el tooltip del boton de tema segun el tema activo.
-     *
-     * @param themeBtn boton de cambio de tema
-     */
-    private void updateThemeTooltip(Button themeBtn) {
-        AppTheme current = ThemeManager.getInstance().getCurrentTheme();
-        String next = current == AppTheme.NIGHT ? "diurno" : "nocturno";
-        themeBtn.setTooltip(new javafx.scene.control.Tooltip(
-                "Cambiar a tema " + next));
-    }
-
-    /**
-     * Actualiza el titulo de la seccion mostrada en la barra.
-     *
-     * @param title nuevo titulo a mostrar
+     * @param title nuevo titulo de seccion
      */
     public void setSectionTitle(String title) {
         sectionTitle.setText(title);
+        Animations.fadeIn(sectionTitle, 280);
+    }
+
+    /**
+     * Refresca la etiqueta del servidor (util tras cambiar la configuracion
+     * de la API en Ajustes).
+     */
+    public void refreshServerLabel() {
+        serverLbl.setText("Servidor: " + ApiConfig.getInstance().getHost());
     }
 }

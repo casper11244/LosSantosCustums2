@@ -1,8 +1,9 @@
 package com.lossantos.mechanic.view.components;
 
 import com.lossantos.mechanic.util.Animations;
-import com.lossantos.mechanic.util.ApiEventBus;
 import com.lossantos.mechanic.util.Icons;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -10,28 +11,28 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.text.Text;
 
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Fabrica de paginas con tabla, de forma consistente para toda la app.
+ * Fabrica de paginas con tabla para la interfaz del Mecanico.
  *
- * <p>Replica el patron descrito en la guia de arquitectura: cada vista de
- * tabla se construye con un titulo, un subtitulo, una tabla y una barra de
- * herramientas (busqueda + refrescar, y opcionalmente acciones CRUD).</p>
+ * <p>Construye de forma consistente cada modulo: encabezado (titulo +
+ * subtitulo), barra de herramientas (buscador + boton actualizar + boton de
+ * accion opcional) y la tabla dentro de una tarjeta. Aplica animaciones de
+ * entrada en cascada.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 2.0.0
  */
 public final class PageFactory {
 
@@ -40,56 +41,52 @@ public final class PageFactory {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // CONSTRUCCION DE COLUMNAS Y TABLAS
+    // COLUMNAS Y TABLAS
     // ════════════════════════════════════════════════════════════════
 
     /**
-     * Crea una columna de tabla que extrae un texto de cada fila.
+     * Crea una columna de tabla con un extractor de texto.
      *
-     * @param header    nombre del encabezado de la columna
-     * @param extractor funcion que obtiene el texto a mostrar
+     * @param header    titulo de la columna
+     * @param extractor funcion que obtiene el texto de cada fila
      * @param <T>       tipo de objeto de cada fila
-     * @return columna lista para agregar a una tabla
+     * @return columna configurada
      */
     public static <T> TableColumn<T, String> col(
             String header, Function<T, String> extractor) {
         TableColumn<T, String> column = new TableColumn<>(header);
         column.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(
-                        extractor.apply(data.getValue())));
-        column.setReorderable(false);
+                new SimpleStringProperty(extractor.apply(data.getValue())));
         return column;
     }
 
     /**
-     * Crea una tabla ya poblada con una lista de datos.
+     * Crea una {@code TableView} con los datos cargados.
      *
-     * @param data lista de elementos a mostrar
+     * @param data datos iniciales
      * @param <T>  tipo de objeto de cada fila
-     * @return tabla configurada con los datos
+     * @return tabla con los datos
      */
     public static <T> TableView<T> tableOf(List<T> data) {
-        TableView<T> table = new TableView<>();
-        table.getItems().setAll(data);
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        table.getStyleClass().add("data-table");
+        TableView<T> table = new TableView<>(
+                FXCollections.observableArrayList(data));
         table.setPlaceholder(new Label("Sin registros para mostrar"));
         return table;
     }
 
     // ════════════════════════════════════════════════════════════════
-    // PAGINA SOLO LECTURA (sin CRUD)
+    // PAGINA ESTANDAR (solo consulta)
     // ════════════════════════════════════════════════════════════════
 
     /**
-     * Crea una pagina de solo lectura: encabezado, barra de busqueda y tabla.
+     * Crea una pagina estandar con tabla (sin boton de accion).
      *
      * @param title        titulo de la pagina
-     * @param subtitle     descripcion corta de la pagina
+     * @param subtitle     descripcion corta
      * @param table        tabla ya configurada con columnas
-     * @param dataSupplier proveedor de datos para refrescar la tabla
+     * @param dataSupplier proveedor de datos para refrescar
      * @param <T>          tipo de objeto de cada fila
-     * @return contenedor VBox con la pagina completa
+     * @return contenedor con la pagina completa
      */
     public static <T> VBox tablePage(String title,
                                      String subtitle,
@@ -99,7 +96,7 @@ public final class PageFactory {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // PAGINA CON ACCIONES (registrar / editar)
+    // PAGINA CON ACCION (registrar / editar)
     // ════════════════════════════════════════════════════════════════
 
     /**
@@ -109,13 +106,13 @@ public final class PageFactory {
      * como la mano de obra o los repuestos usados.</p>
      *
      * @param title        titulo de la pagina
-     * @param subtitle     descripcion corta de la pagina
+     * @param subtitle     descripcion corta
      * @param table        tabla ya configurada con columnas
-     * @param dataSupplier proveedor de datos para refrescar la tabla
+     * @param dataSupplier proveedor de datos para refrescar
      * @param actionLabel  texto del boton de accion principal
      * @param onAction     accion a ejecutar al pulsar el boton
      * @param <T>          tipo de objeto de cada fila
-     * @return contenedor VBox con la pagina completa
+     * @return contenedor con la pagina completa
      */
     public static <T> VBox tablePageWithAction(String title,
                                                String subtitle,
@@ -123,140 +120,140 @@ public final class PageFactory {
                                                Supplier<List<T>> dataSupplier,
                                                String actionLabel,
                                                Runnable onAction) {
-        Button actionBtn = iconButton(Icons.plus(), actionLabel,
-                "btn-primary");
+        Button actionBtn = iconButton(Icons.plus(), actionLabel, "btn-primary");
         actionBtn.setOnAction(e -> onAction.run());
         return buildPage(title, subtitle, table, dataSupplier, actionBtn);
     }
 
     // ════════════════════════════════════════════════════════════════
-    // CONSTRUCCION INTERNA DE LA PAGINA
+    // CONSTRUCCION INTERNA
     // ════════════════════════════════════════════════════════════════
 
     /**
-     * Ensambla la estructura comun de cualquier pagina con tabla.
+     * Ensambla la estructura comun de una pagina con tabla.
      *
      * @param title        titulo de la pagina
-     * @param subtitle     subtitulo de la pagina
+     * @param subtitle     descripcion corta
      * @param table        tabla a mostrar
-     * @param dataSupplier proveedor de datos
-     * @param actionBtn    boton de accion opcional (puede ser null)
+     * @param dataSupplier proveedor de datos para refrescar
+     * @param actionBtn    boton de accion opcional (puede ser {@code null})
      * @param <T>          tipo de objeto de cada fila
-     * @return contenedor VBox de la pagina
+     * @return contenedor con la pagina completa
      */
     private static <T> VBox buildPage(String title,
                                       String subtitle,
                                       TableView<T> table,
                                       Supplier<List<T>> dataSupplier,
                                       Button actionBtn) {
-        // --- Encabezado ---
+        VBox root = new VBox(20);
+        root.getStyleClass().add("page");
+        root.setPadding(new Insets(28, 32, 32, 32));
+
+        // ---- Encabezado ----
+        VBox header = new VBox(4);
         Text titleText = new Text(title);
         titleText.getStyleClass().add("page-title");
         Text subtitleText = new Text(subtitle);
         subtitleText.getStyleClass().add("page-subtitle");
-        VBox header = new VBox(4, titleText, subtitleText);
+        header.getChildren().addAll(titleText, subtitleText);
 
-        // --- Barra de herramientas ---
-        TextField searchField = new TextField();
-        searchField.setPromptText("Buscar...");
-        searchField.getStyleClass().add("search-field");
-        HBox.setHgrow(searchField, Priority.ALWAYS);
-
-        Button refreshBtn = iconButton(Icons.refresh(), "Actualizar",
-                "btn-ghost");
-        refreshBtn.setOnAction(e -> {
-            table.getItems().setAll(dataSupplier.get());
-            Animations.fadeIn(table, 220);
-        });
-
+        // ---- Barra de herramientas ----
         HBox toolbar = new HBox(12);
         toolbar.getStyleClass().add("toolbar");
         toolbar.setAlignment(Pos.CENTER_LEFT);
-        toolbar.getChildren().addAll(searchField, refreshBtn);
+
+        TextField search = new TextField();
+        search.setPromptText("Buscar...");
+        search.getStyleClass().add("search-field");
+        StackPane searchIcon = new StackPane(Icons.search());
+        searchIcon.getStyleClass().add("search-icon");
+        HBox searchBox = new HBox(searchIcon, search);
+        searchBox.getStyleClass().add("search-box");
+        searchBox.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(search, Priority.ALWAYS);
+        HBox.setHgrow(searchBox, Priority.ALWAYS);
+
+        Button refreshBtn = iconButton(Icons.refresh(), "Actualizar", "btn-ghost");
+        refreshBtn.setOnAction(e -> refresh(table, dataSupplier));
+
+        // Refresco automatico cuando cambia la configuracion de la API
+        com.lossantos.mechanic.util.ApiEventBus.getInstance()
+                .addListener(() -> refresh(table, dataSupplier));
+
+        toolbar.getChildren().addAll(searchBox, refreshBtn);
         if (actionBtn != null) {
             toolbar.getChildren().add(actionBtn);
         }
 
-        // --- Filtro de busqueda en vivo ---
-        configureSearch(searchField, table, dataSupplier);
-
-        // --- Refresco automatico via bus de eventos ---
-        ApiEventBus.getInstance().addListener(() ->
-                table.getItems().setAll(dataSupplier.get()));
-
-        // --- Ensamblado ---
+        // ---- Tabla dentro de una tarjeta ----
+        table.getStyleClass().add("data-table");
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         VBox.setVgrow(table, Priority.ALWAYS);
-        VBox page = new VBox(20, header, toolbar, table);
-        page.getStyleClass().add("page");
-        page.setPadding(new Insets(28, 32, 32, 32));
 
-        Animations.staggerInUp(70, header, toolbar, table);
-        return page;
+        VBox card = new VBox(table);
+        card.getStyleClass().add("table-card");
+        VBox.setVgrow(card, Priority.ALWAYS);
+
+        root.getChildren().addAll(header, toolbar, card);
+        Animations.staggerInUp(70, header, toolbar, card);
+        return root;
     }
 
     /**
-     * Configura el filtrado en vivo de la tabla segun el texto de busqueda.
+     * Refresca los datos de una tabla desde su proveedor.
      *
-     * @param field        campo de texto de busqueda
-     * @param table        tabla a filtrar
-     * @param dataSupplier proveedor de la lista completa de datos
+     * @param table        tabla a refrescar
+     * @param dataSupplier proveedor de datos
      * @param <T>          tipo de objeto de cada fila
      */
-    private static <T> void configureSearch(TextField field,
-                                             TableView<T> table,
-                                             Supplier<List<T>> dataSupplier) {
-        field.textProperty().addListener((obs, oldVal, newVal) -> {
-            String filter = newVal == null
-                    ? "" : newVal.trim().toLowerCase();
-            if (filter.isEmpty()) {
-                table.getItems().setAll(dataSupplier.get());
-                return;
-            }
-            List<T> filtered = dataSupplier.get().stream()
-                    .filter(item -> item.toString()
-                            .toLowerCase().contains(filter))
-                    .toList();
-            table.getItems().setAll(filtered);
-        });
+    private static <T> void refresh(TableView<T> table,
+                                    Supplier<List<T>> dataSupplier) {
+        try {
+            table.setItems(FXCollections.observableArrayList(
+                    dataSupplier.get()));
+        } catch (Exception ex) {
+            System.err.println("[PageFactory] No se pudo refrescar: "
+                    + ex.getMessage());
+        }
     }
 
     // ════════════════════════════════════════════════════════════════
-    // BOTONES
+    // UTILIDADES
     // ════════════════════════════════════════════════════════════════
 
     /**
-     * Crea un boton con icono SVG y texto, aplicando las clases de estilo.
+     * Crea un boton con icono y texto.
      *
-     * @param icon       icono SVG del boton
+     * @param icon       icono del boton
      * @param text       texto del boton
-     * @param styleClass clase de estilo adicional (ej. "btn-primary")
-     * @return boton configurado
+     * @param styleClass clase de estilo (ej. {@code btn-primary})
+     * @return boton configurado con animacion de pulsacion
      */
     public static Button iconButton(SVGPath icon, String text,
-                                     String styleClass) {
-        Button button = new Button(text);
+                                    String styleClass) {
         icon.getStyleClass().add("btn-icon");
-        button.setGraphic(icon);
+        Button button = new Button(text, icon);
         button.getStyleClass().addAll("btn", styleClass);
         Animations.attachPressBounce(button);
         return button;
     }
 
     /**
-     * Crea un contenedor de pagina vacio con el estilo base, util para
-     * vistas personalizadas que no usan tabla.
+     * Crea una pagina vacia de marcador de posicion.
      *
-     * @return VBox con estilo de pagina
+     * @return contenedor vacio estilizado
      */
     public static VBox emptyPage() {
-        VBox page = new VBox(20);
-        page.getStyleClass().add("page");
-        page.setPadding(new Insets(28, 32, 32, 32));
-        return page;
+        VBox box = new VBox();
+        box.getStyleClass().add("page");
+        box.setPadding(new Insets(28, 32, 32, 32));
+        return box;
     }
 
     /**
-     * @return un espaciador flexible que empuja el resto de elementos
+     * Crea una region flexible que empuja el contenido (espaciador).
+     *
+     * @return region con crecimiento horizontal
      */
     public static Region spacer() {
         Region region = new Region();

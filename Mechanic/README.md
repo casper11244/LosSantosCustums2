@@ -4,8 +4,8 @@ Interfaz de escritorio (JavaFX) para el **rol Mecánico** del sistema de gestió
 de taller **WorkshopManager** de *Los Santos Customs*.
 
 > **Estado del proyecto:** únicamente **interfaz**. La aplicación funciona con
-> datos simulados (mock). El paquete `service` ya está preparado para conectarse
-> a la API REST en el futuro sin reescribir las vistas.
+> datos simulados (mock). El paquete `service` y `config` ya están preparados
+> para conectarse a la API REST en el futuro sin reescribir las vistas.
 
 ---
 
@@ -33,6 +33,27 @@ Maven descargará JavaFX y Jackson automáticamente. La clase de arranque es
 
 ---
 
+## 🎨 Apariencia
+
+La interfaz está alineada visualmente con WorkshopManager: misma base de
+estilos, mismos componentes y animaciones.
+
+- **7 temas** seleccionables en caliente desde *Ajustes*: Nocturno (por
+  defecto), Blanco, Midnight Purple, Chrome Gray, Sunset Los Santos, Emerald
+  Cash y Blood Red.
+- **Sidebar** con logo, grupos de navegación desplegables (acordeón) y tarjeta
+  de usuario.
+- **Topbar** con indicador de servidor (punto de estado animado) y
+  notificaciones.
+- **Dashboard** con tarjetas KPI (StatCard) e iconos.
+- **Animaciones** modernas: entradas en cascada, glow al pasar el cursor,
+  transición crossfade entre vistas, pulso de estado.
+
+El tema y demás preferencias se **persisten** automáticamente con
+`java.util.prefs.Preferences`.
+
+---
+
 ## 👨‍🔧 Alcance del rol Mecánico
 
 El mecánico **solo** ve y gestiona lo que le corresponde según la colección de
@@ -40,7 +61,7 @@ la API. Las secciones disponibles son:
 
 | Sección             | Permiso        | Descripción |
 |---------------------|----------------|-------------|
-| **Panel**           | Lectura        | Resumen de su carga de trabajo. |
+| **Panel de Resumen**| Lectura        | KPIs de su carga de trabajo. |
 | **Mis Servicios**   | Lectura + acción | Trabajos asignados a él; puede **actualizar el estado**. |
 | **Vehículos**       | Solo lectura   | Qué carro repara y **de quién es**. |
 | **Citas**           | Solo lectura   | Cuándo entra cada vehículo al taller. |
@@ -48,6 +69,7 @@ la API. Las secciones disponibles son:
 | **Repuestos Usados**| Lectura + alta/edición | Refacciones aplicadas en cada servicio. |
 | **Inventario**      | Solo lectura   | Consulta del stock de repuestos. |
 | **Mi Perfil**       | Lectura + disponibilidad | Sus datos y conmutador de disponibilidad. |
+| **Ajustes**         | Configuración  | Tema, conexión a la API, credenciales y endpoints. |
 
 **Queda fuera del alcance del mecánico** (no aparece en la interfaz): clientes y
 datos fiscales, pagos, facturación, proveedores, empleados, roles, autenticación,
@@ -70,12 +92,16 @@ mechanic-app/
     │   │   └── MockDataProvider.java  → datos simulados
     │   ├── util/         → Icons, Animations, ApiEventBus, ThemeManager
     │   └── view/
-    │       ├── components/  → PageFactory, Sidebar, TopBar, FormDialog…
+    │       ├── components/  → PageFactory, MechanicSidebar, NavGroup,
+    │       │                  NavItem, StatCard, TopBar, FormDialog…
     │       ├── forms/       → Constructores de formularios
-    │       └── *View.java   → Vistas (Dashboard, Profile, MainView…)
-    └── resources/
+    │       ├── DashboardView, ProfileView, SettingsView
+    │       └── MechanicMainView, MechanicViewRegistry
+    └── resources/com/lossantos/mechanic/
         ├── images/logo.png
-        └── styles/       → base.css, theme-night.css, theme-day.css
+        └── styles/
+            ├── base.css            → estructura común
+            └── themes/             → 7 temas (-c-* variables)
 ```
 
 ---
@@ -90,7 +116,9 @@ Para activar la API real cuando esté disponible:
 1. En `config/ApiConfig.java`, cambiar `USE_MOCK_DATA` a `false`.
 2. Implementar las llamadas HTTP dentro de `ApiService` (los métodos
    `create`, `update` y `delete` ya están esbozados y documentados).
-3. La URL base y la autenticación básica ya están definidas en `ApiConfig`.
+3. La conexión (IP:PUERTO), el esquema, el prefijo y las credenciales se
+   configuran desde la pantalla de **Ajustes** y se persisten solos. La URL de
+   cada recurso se construye automáticamente: `http://{IP}:{PUERTO}/api/{recurso}`.
 
 Las vistas **no requieren cambios**: consumen `ApiService`, no la fuente de datos.
 
@@ -100,15 +128,4 @@ Endpoints previstos para el rol (de la colección Postman):
 
 ---
 
-## 🎨 Temas
-
-La aplicación incluye **tema Nocturno** (predeterminado, fondo oscuro) y
-**tema Diurno** (fondo claro), gestionados por `ThemeManager`. Los estilos se
-separan en:
-
-- `base.css` — estructura, tipografía y geometría.
-- `theme-night.css` / `theme-day.css` — paletas de color.
-
----
-
-*Los Santos Customs — Equipo de Desarrollo · v1.0.0*
+*Los Santos Customs — Equipo de Desarrollo · v2.0.0*

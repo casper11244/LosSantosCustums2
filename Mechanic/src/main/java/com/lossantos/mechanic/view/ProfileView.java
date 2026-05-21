@@ -53,8 +53,13 @@ public final class ProfileView {
         // --- Tarjeta de datos del mecanico ---
         VBox infoCard = new VBox(16);
         infoCard.getStyleClass().add("profile-card");
-        infoCard.setPadding(new Insets(28, 32, 28, 32));
         infoCard.setMaxWidth(620);
+
+        // Cabecera de la tarjeta: avatar + nombre + id
+        javafx.scene.layout.StackPane avatar =
+                new javafx.scene.layout.StackPane(
+                        new Label(iniciales(mecanico.nombreCompleto())));
+        avatar.getStyleClass().add("profile-avatar");
 
         Label nombre = new Label(mecanico.nombreCompleto());
         nombre.getStyleClass().add("profile-name");
@@ -63,15 +68,19 @@ public final class ProfileView {
                 + "  -  Empleado #" + mecanico.idEmpleado());
         idTag.getStyleClass().add("profile-id");
 
+        VBox nameBox = new VBox(2, nombre, idTag);
+        nameBox.setAlignment(Pos.CENTER_LEFT);
+        HBox cardHeader = new HBox(18, avatar, nameBox);
+        cardHeader.setAlignment(Pos.CENTER_LEFT);
+
         infoCard.getChildren().addAll(
-                nombre, idTag,
+                cardHeader,
                 dataRow("Especialidad", mecanico.especialidad()),
                 dataRow("Certificaciones", mecanico.certificaciones()));
 
         // --- Tarjeta de disponibilidad ---
         VBox dispCard = new VBox(12);
         dispCard.getStyleClass().add("profile-card");
-        dispCard.setPadding(new Insets(24, 32, 24, 32));
         dispCard.setMaxWidth(620);
 
         Label dispTitle = new Label("Disponibilidad");
@@ -123,7 +132,7 @@ public final class ProfileView {
     }
 
     /**
-     * Actualiza el texto del interruptor segun su estado.
+     * Actualiza el texto y el estilo del interruptor segun su estado.
      *
      * @param toggle interruptor de disponibilidad
      */
@@ -141,5 +150,24 @@ public final class ProfileView {
                 toggle.getStyleClass().add("toggle-off");
             }
         }
+    }
+
+    /**
+     * Obtiene las iniciales (hasta dos) de un nombre completo.
+     *
+     * @param nombreCompleto nombre del que extraer las iniciales
+     * @return iniciales en mayuscula
+     */
+    private static String iniciales(String nombreCompleto) {
+        if (nombreCompleto == null || nombreCompleto.isBlank()) {
+            return "M";
+        }
+        String[] partes = nombreCompleto.trim().split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        sb.append(Character.toUpperCase(partes[0].charAt(0)));
+        if (partes.length > 1) {
+            sb.append(Character.toUpperCase(partes[1].charAt(0)));
+        }
+        return sb.toString();
     }
 }

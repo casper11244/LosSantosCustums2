@@ -127,6 +127,7 @@ public class MechanicMainView {
             case "repuestosUsados" -> "Repuestos Usados";
             case "inventario"      -> "Inventario de Repuestos";
             case "perfil"          -> "Mi Perfil";
+            case "ajustes"         -> "Ajustes";
             default                -> "Panel";
         };
     }

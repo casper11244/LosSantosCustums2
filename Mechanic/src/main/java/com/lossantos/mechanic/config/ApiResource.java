@@ -4,7 +4,7 @@ package com.lossantos.mechanic.config;
  * Enumeracion de los recursos REST a los que el rol <b>Mecanico</b> tiene
  * acceso.
  *
- * <p>Cada constante representa un endpoint base. Deliberadamente solo se
+ * <p>Cada constante representa un endpoint de la API. Deliberadamente solo se
  * incluyen los recursos relevantes para el mecanico:</p>
  *
  * <ul>
@@ -22,53 +22,58 @@ package com.lossantos.mechanic.config;
  * estan fuera de las responsabilidades del mecanico.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 2.0.0
  */
 public enum ApiResource {
 
-    /** Servicios de taller. Endpoint: {@code /api/servicio}. */
-    SERVICIO("/api/servicio"),
+    /** Servicios de taller asignados al mecanico. */
+    SERVICIO        ("servicio",         "Servicios"),
 
-    /** Detalle de mano de obra. Endpoint: {@code /api/detalle-servicio}. */
-    DETALLE_SERVICIO("/api/detalle-servicio"),
+    /** Detalle de mano de obra (detalle-servicio). */
+    DETALLE_SERVICIO("detalle-servicio", "Detalle de Servicio (mano de obra)"),
 
-    /** Repuestos usados en un servicio. Endpoint: {@code /api/detalle-repuesto}. */
-    DETALLE_REPUESTO("/api/detalle-repuesto"),
+    /** Repuestos usados en un servicio (detalle-repuesto). */
+    DETALLE_REPUESTO("detalle-repuesto", "Detalle de Repuesto (refacciones)"),
 
-    /** Vehiculos del taller. Endpoint: {@code /api/vehiculos}. */
-    VEHICULO("/api/vehiculos"),
+    /** Vehiculos del taller. */
+    VEHICULO        ("vehiculos",        "Vehiculos"),
 
-    /** Citas agendadas. Endpoint: {@code /api/cita}. */
-    CITA("/api/cita"),
+    /** Citas agendadas. */
+    CITA            ("cita",             "Citas"),
 
-    /** Inventario de repuestos. Endpoint: {@code /api/repuesto}. */
-    REPUESTO("/api/repuesto"),
+    /** Inventario de repuestos. */
+    REPUESTO        ("repuesto",         "Repuestos (inventario)"),
 
-    /** Perfil de mecanicos. Endpoint: {@code /api/mecanico}. */
-    MECANICO("/api/mecanico");
+    /** Perfil de mecanicos. */
+    MECANICO        ("mecanico",         "Mecanico (perfil)");
 
-    /** Ruta del endpoint relativa a la URL base. */
-    private final String path;
+    /** Clave corta del recurso (ultimo segmento de la URL). */
+    private final String key;
 
-    ApiResource(String path) {
-        this.path = path;
+    /** Nombre legible del recurso (para la UI de Ajustes). */
+    private final String displayName;
+
+    ApiResource(String key, String displayName) {
+        this.key = key;
+        this.displayName = displayName;
+    }
+
+    /** @return clave corta del recurso, ej. {@code servicio} */
+    public String getKey() {
+        return key;
+    }
+
+    /** @return nombre legible del recurso */
+    public String getDisplayName() {
+        return displayName;
     }
 
     /**
-     * Devuelve la ruta relativa del recurso.
+     * Construye la URL absoluta del recurso usando la configuracion actual.
      *
-     * @return ruta del endpoint (ej. {@code /api/servicio})
-     */
-    public String path() {
-        return path;
-    }
-
-    /**
-     * Construye la URL absoluta del recurso usando la URL base configurada.
-     *
-     * @return URL completa (ej. {@code http://localhost:8080/api/servicio})
+     * @return URL completa, ej. {@code http://192.168.191.15:8080/api/servicio}
      */
     public String fullUrl() {
-        return ApiConfig.BASE_URL + path;
+        return ApiConfig.getInstance().resolveEndpoint(key);
     }
 }

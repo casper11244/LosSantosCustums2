@@ -3,9 +3,9 @@ package com.lossantos.mechanic.view;
 import com.lossantos.mechanic.model.Models;
 import com.lossantos.mechanic.service.ApiService;
 import com.lossantos.mechanic.util.Animations;
+import com.lossantos.mechanic.util.Icons;
+import com.lossantos.mechanic.view.components.StatCard;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -17,11 +17,12 @@ import java.util.List;
  * Vista de panel (dashboard) del mecanico.
  *
  * <p>Muestra un resumen rapido de la carga de trabajo del mecanico mediante
- * tarjetas de estadisticas: total de servicios asignados, cuantos estan en
- * progreso, pendientes y completados.</p>
+ * tarjetas de estadisticas (KPI): total de servicios asignados, cuantos
+ * estan en progreso, pendientes y completados; ademas de una tarjeta con su
+ * disponibilidad actual.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 2.0.0
  */
 public final class DashboardView {
 
@@ -56,25 +57,29 @@ public final class DashboardView {
         long pendientes = contarPorEstado(misServicios, "Pendiente");
         long completados = contarPorEstado(misServicios, "Completado");
 
-        // --- Tarjetas de estadisticas ---
+        // --- Tarjetas de estadisticas (KPI) ---
         FlowPane stats = new FlowPane(20, 20);
         stats.getChildren().addAll(
-                statCard("Servicios asignados", String.valueOf(total),
-                        "stat-blue"),
-                statCard("En progreso", String.valueOf(enProgreso),
-                        "stat-amber"),
-                statCard("Pendientes", String.valueOf(pendientes),
-                        "stat-purple"),
-                statCard("Completados", String.valueOf(completados),
-                        "stat-green"));
+                new StatCard(Icons.wrench(), String.valueOf(total),
+                        "Servicios asignados", "Trabajos a tu nombre",
+                        "accent-purple"),
+                new StatCard(Icons.checklist(), String.valueOf(enProgreso),
+                        "En progreso", "Actualmente en taller",
+                        "accent-amber"),
+                new StatCard(Icons.calendar(), String.valueOf(pendientes),
+                        "Pendientes", "Esperan ser iniciados",
+                        "accent-blue"),
+                new StatCard(Icons.check(), String.valueOf(completados),
+                        "Completados", "Trabajos finalizados",
+                        "accent-green"));
 
         // --- Tarjeta de disponibilidad ---
         VBox disponibilidad = infoCard(
                 "Tu disponibilidad",
                 mecanico.disponible()
-                        ? "Disponible para nuevos trabajos"
-                        : "Ocupado - sin capacidad para nuevos trabajos",
-                mecanico.disponible() ? "stat-green" : "stat-amber");
+                        ? "Estas DISPONIBLE para recibir nuevos trabajos."
+                        : "Estas OCUPADO - sin capacidad para nuevos trabajos. "
+                          + "Puedes cambiarlo desde Mi Perfil.");
 
         page.getChildren().addAll(header, stats, disponibilidad);
         Animations.staggerInUp(80, header, stats, disponibilidad);
@@ -82,48 +87,21 @@ public final class DashboardView {
     }
 
     /**
-     * Crea una tarjeta de estadistica con un valor destacado.
-     *
-     * @param label      etiqueta descriptiva
-     * @param value      valor numerico a destacar
-     * @param accentClass clase de color de acento
-     * @return tarjeta de estadistica
-     */
-    private static VBox statCard(String label, String value,
-                                 String accentClass) {
-        Text valueText = new Text(value);
-        valueText.getStyleClass().add("stat-value");
-
-        Label labelText = new Label(label);
-        labelText.getStyleClass().add("stat-label");
-
-        VBox card = new VBox(8, valueText, labelText);
-        card.getStyleClass().addAll("stat-card", accentClass);
-        card.setPadding(new Insets(20, 24, 20, 24));
-        card.setPrefWidth(220);
-        card.setAlignment(Pos.CENTER_LEFT);
-        return card;
-    }
-
-    /**
      * Crea una tarjeta informativa de ancho completo.
      *
-     * @param title       titulo de la tarjeta
-     * @param message     mensaje a mostrar
-     * @param accentClass clase de color de acento
+     * @param title   titulo de la tarjeta
+     * @param message mensaje a mostrar
      * @return tarjeta informativa
      */
-    private static VBox infoCard(String title, String message,
-                                 String accentClass) {
-        Label titleLabel = new Label(title);
-        titleLabel.getStyleClass().add("info-card-title");
+    private static VBox infoCard(String title, String message) {
+        Text titleText = new Text(title);
+        titleText.getStyleClass().add("info-card-title");
 
-        Label messageLabel = new Label(message);
-        messageLabel.getStyleClass().add("info-card-message");
+        Text messageText = new Text(message);
+        messageText.getStyleClass().add("info-card-message");
 
-        VBox card = new VBox(6, titleLabel, messageLabel);
-        card.getStyleClass().addAll("info-card", accentClass);
-        card.setPadding(new Insets(20, 24, 20, 24));
+        VBox card = new VBox(6, titleText, messageText);
+        card.getStyleClass().add("info-card");
         return card;
     }
 
@@ -135,7 +113,7 @@ public final class DashboardView {
      * @return cantidad de servicios en ese estado
      */
     private static long contarPorEstado(List<Models.Servicio> servicios,
-                                         String estado) {
+                                        String estado) {
         return servicios.stream()
                 .filter(s -> estado.equalsIgnoreCase(s.estadoServicio()))
                 .count();

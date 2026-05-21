@@ -57,7 +57,21 @@ public final class ApiEventBus {
      */
     public void notifyChange() {
         for (Runnable listener : new ArrayList<>(listeners)) {
-            listener.run();
+            try {
+                listener.run();
+            } catch (Exception ex) {
+                System.err.println("[ApiEventBus] listener fallo: "
+                        + ex.getMessage());
+            }
         }
+    }
+
+    /**
+     * Notifica que la configuracion de la API ha cambiado (host,
+     * credenciales, endpoints). Alias de {@link #notifyChange()} usado por
+     * la vista de Ajustes para que las vistas se refresquen solas.
+     */
+    public void notifyConfigChanged() {
+        notifyChange();
     }
 }

@@ -46,7 +46,7 @@ public class MechanicApp extends Application {
         // Icono de la ventana
         try {
             stage.getIcons().add(new Image(getClass()
-                    .getResourceAsStream("/images/logo.png")));
+                    .getResourceAsStream("/com/lossantos/mechanic/images/logo.png")));
         } catch (Exception ex) {
             System.err.println("[MechanicApp] No se pudo cargar el icono.");
         }

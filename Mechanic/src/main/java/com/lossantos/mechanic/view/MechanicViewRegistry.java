@@ -60,6 +60,7 @@ public final class MechanicViewRegistry {
             case "repuestosUsados" -> MechanicViewRegistry::repuestosUsadosView;
             case "inventario"      -> MechanicViewRegistry::inventarioView;
             case "perfil"          -> ProfileView::build;
+            case "ajustes"         -> SettingsView::build;
             default                -> null;
         };
     }
