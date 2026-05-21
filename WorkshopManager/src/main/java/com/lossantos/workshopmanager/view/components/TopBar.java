@@ -1,59 +1,72 @@
 package com.lossantos.workshopmanager.view.components;
+
+import com.lossantos.workshopmanager.config.ApiConfig;
+import com.lossantos.workshopmanager.util.Animations;
+import com.lossantos.workshopmanager.util.Icons;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.SVGPath;
-import javafx.scene.text.Font;
-import com.lossantos.workshopmanager.util.Animations;
-import com.lossantos.workshopmanager.util.Icons;
+
+/**
+ * Barra superior de la aplicacion.
+ *
+ * Muestra el titulo de la seccion actual, un indicador del servidor
+ * configurado y accesos rapidos (notificaciones).
+ */
 public class TopBar extends HBox {
-    private Button menuButton, settingsButton, logoutButton;
-    private Label titleLabel;
-    private Runnable onMenuClick, onSettingsClick, onLogoutClick;
+
+    private final Label sectionTitle = new Label("Panel de Control");
+
     public TopBar() {
-        super(15);
-        initializeUI();
-    }
-    private void initializeUI() {
-        this.setPadding(new Insets(15, 20, 15, 20));
-        this.setStyle("-fx-background-color: #1a1a2e; -fx-border-color: #2d4059; -fx-border-width: 0 0 2 0;");
-        this.setAlignment(Pos.CENTER_LEFT);
-        menuButton = createIconButton(Icons.getMenuIcon(), "Menú");
-        menuButton.setOnAction(event -> { if (onMenuClick != null) onMenuClick.run(); });
-        titleLabel = new Label("LOS SANTOS CUSTOMS");
-        titleLabel.setStyle("-fx-font-size: 20; -fx-font-family: 'Arial Black'; -fx-text-fill: #fbbf24; -fx-font-weight: bold;");
-        titleLabel.setFont(Font.font("Arial Black", 20));
-        HBox spacer = new HBox();
-        settingsButton = createIconButton(Icons.getSettingsIcon(), "Ajustes");
-        settingsButton.setOnAction(event -> { if (onSettingsClick != null) onSettingsClick.run(); });
-        logoutButton = createIconButton(Icons.getLogoutIcon(), "Salir");
-        logoutButton.setStyle("-fx-padding: 8; -fx-background-color: rgba(239, 68, 68, 0.1);");
-        logoutButton.setOnAction(event -> { if (onLogoutClick != null) onLogoutClick.run(); });
-        this.getChildren().addAll(menuButton, titleLabel);
+        getStyleClass().add("topbar");
+        setAlignment(Pos.CENTER_LEFT);
+        setPadding(new Insets(0, 24, 0, 24));
+        setMinHeight(64);
+        setPrefHeight(64);
+
+        // ---- Titulo de seccion ----
+        sectionTitle.getStyleClass().add("topbar-title");
+
+        Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        this.getChildren().addAll(spacer, settingsButton, logoutButton);
+
+        // ---- Indicador de servidor ----
+        StackPane statusDot = new StackPane();
+        statusDot.getStyleClass().add("status-dot");
+        Animations.pulseGlow(statusDot, Color.web("#10b981"));
+
+        Label serverLbl = new Label("Servidor: " + ApiConfig.getInstance().getHost());
+        serverLbl.getStyleClass().add("server-label");
+
+        HBox serverChip = new HBox(8, statusDot, serverLbl);
+        serverChip.getStyleClass().add("server-chip");
+        serverChip.setAlignment(Pos.CENTER_LEFT);
+
+        // ---- Boton de notificaciones ----
+        var bellIcon = Icons.bell();
+        bellIcon.getStyleClass().add("topbar-icon");
+        StackPane bell = new StackPane(bellIcon);
+        bell.getStyleClass().add("topbar-icon-btn");
+
+        StackPane badge = new StackPane(new Label("3"));
+        badge.getStyleClass().add("notif-badge");
+
+        StackPane bellWrap = new StackPane(bell, badge);
+        StackPane.setAlignment(badge, Pos.TOP_RIGHT);
+        Animations.attachPressBounce(bellWrap);
+
+        getChildren().addAll(sectionTitle, spacer, serverChip, bellWrap);
     }
-    private Button createIconButton(SVGPath icon, String tooltip) {
-        Button button = new Button();
-        button.setGraphic(icon);
-        button.setStyle("-fx-padding: 8; -fx-background-color: transparent;");
-        icon.setScaleX(1.8);
-        icon.setScaleY(1.8);
-        icon.setFill(Color.web("#b8b8b8"));
-        button.setOnMouseEntered(event -> {
-            icon.setFill(Color.web("#7c3aed"));
-            Animations.scalePulse(button).play();
-        });
-        button.setOnMouseExited(event -> {
-            icon.setFill(Color.web("#b8b8b8"));
-        });
-        return button;
+
+    /** Actualiza el titulo mostrado en la barra superior. */
+    public void setSectionTitle(String title) {
+        sectionTitle.setText(title);
+        Animations.fadeIn(sectionTitle, 280);
     }
-    public void setOnMenuClick(Runnable action) { this.onMenuClick = action; }
-    public void setOnSettingsClick(Runnable action) { this.onSettingsClick = action; }
-    public void setOnLogoutClick(Runnable action) { this.onLogoutClick = action; }
 }

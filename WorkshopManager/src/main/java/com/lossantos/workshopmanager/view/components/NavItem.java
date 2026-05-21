@@ -1,65 +1,66 @@
 package com.lossantos.workshopmanager.view.components;
-import javafx.geometry.Insets;
+
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.paint.Color;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.shape.SVGPath;
-import com.lossantos.workshopmanager.util.Animations;
+
+/**
+ * Item individual del menu lateral.
+ *
+ * Soporta:
+ *  - icono SVG
+ *  - texto
+ *  - estado "seleccionado" (clase CSS .nav-item-active)
+ *  - indentacion para subitems de un grupo desplegable
+ */
 public class NavItem extends HBox {
-    private SVGPath icon;
-    private Label label;
-    private boolean isSelected = false;
-    private Runnable onClickAction;
-    public NavItem(String text, SVGPath iconSvg) {
-        super(10);
-        this.icon = iconSvg;
-        this.label = new Label(text);
-        initializeUI();
-    }
-    private void initializeUI() {
-        icon.setScaleX(1.8);
-        icon.setScaleY(1.8);
-        icon.setFill(Color.web("#b8b8b8"));
-        label.setStyle("-fx-font-size: 13; -fx-font-family: 'Segoe UI'; -fx-text-fill: #b8b8b8;");
-        this.setPadding(new Insets(10, 15, 10, 15));
-        this.setStyle("-fx-border-radius: 8; -fx-background-radius: 8;");
-        this.getChildren().addAll(icon, label);
+
+    private final String viewId;
+    private boolean selected;
+
+    public NavItem(String viewId, SVGPath icon, String text, boolean subItem) {
+        this.viewId = viewId;
+        getStyleClass().add(subItem ? "nav-subitem" : "nav-item");
+        setSpacing(12);
+
+        // Barra indicadora de seleccion (lado izquierdo)
+        Region indicator = new Region();
+        indicator.getStyleClass().add("nav-indicator");
+
+        StackPane iconWrap = new StackPane();
+        if (icon != null) {
+            icon.getStyleClass().add("nav-icon");
+            iconWrap.getChildren().add(icon);
+        }
+        iconWrap.getStyleClass().add("nav-icon-wrap");
+
+        Label label = new Label(text);
+        label.getStyleClass().add("nav-label");
         HBox.setHgrow(label, Priority.ALWAYS);
-        addHoverEffect();
-        this.setOnMouseClicked(event -> {
-            if (onClickAction != null) onClickAction.run();
-        });
+        label.setMaxWidth(Double.MAX_VALUE);
+
+        getChildren().addAll(indicator, iconWrap, label);
     }
-    private void addHoverEffect() {
-        this.setOnMouseEntered(event -> {
-            if (!isSelected) {
-                this.setStyle("-fx-background-color: rgba(124, 58, 237, 0.1);");
-                icon.setFill(Color.web("#7c3aed"));
-                label.setStyle("-fx-font-size: 13; -fx-font-family: 'Segoe UI'; -fx-text-fill: #7c3aed;");
-            }
-        });
-        this.setOnMouseExited(event -> {
-            if (!isSelected) {
-                this.setStyle("-fx-background-color: transparent;");
-                icon.setFill(Color.web("#b8b8b8"));
-                label.setStyle("-fx-font-size: 13; -fx-font-family: 'Segoe UI'; -fx-text-fill: #b8b8b8;");
-            }
-        });
+
+    public String getViewId() {
+        return viewId;
     }
+
     public void setSelected(boolean selected) {
-        this.isSelected = selected;
+        this.selected = selected;
         if (selected) {
-            this.setStyle("-fx-background-color: rgba(124, 58, 237, 0.2); -fx-border-color: #7c3aed; -fx-border-width: 0 2 0 0;");
-            icon.setFill(Color.web("#fbbf24"));
-            label.setStyle("-fx-font-size: 13; -fx-font-family: 'Segoe UI'; -fx-font-weight: bold; -fx-text-fill: #fbbf24;");
+            if (!getStyleClass().contains("nav-item-active")) {
+                getStyleClass().add("nav-item-active");
+            }
         } else {
-            this.setStyle("-fx-background-color: transparent;");
-            icon.setFill(Color.web("#b8b8b8"));
-            label.setStyle("-fx-font-size: 13; -fx-font-family: 'Segoe UI'; -fx-text-fill: #b8b8b8;");
+            getStyleClass().remove("nav-item-active");
         }
     }
-    public void setOnClickAction(Runnable action) {
-        this.onClickAction = action;
+
+    public boolean isSelected() {
+        return selected;
     }
 }

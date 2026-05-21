@@ -1,84 +1,217 @@
 package com.lossantos.workshopmanager.view.components;
+
+import com.lossantos.workshopmanager.util.Animations;
+import com.lossantos.workshopmanager.util.Icons;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import com.lossantos.workshopmanager.util.Icons;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Menu lateral (sidebar) de WorkshopManager.
+ *
+ * Contiene:
+ *   - El logo de Los Santos Customs en la esquina superior.
+ *   - Un menu de navegacion con items simples y grupos desplegables.
+ *   - El boton de Cerrar Sesion al fondo.
+ *
+ * El jefe de taller tiene acceso a TODOS los modulos de la API.
+ */
 public class Sidebar extends VBox {
-    private VBox contentBox;
-    private List<NavItem> navItems;
-    private ScrollPane scrollPane;
-    private boolean isCollapsed = false;
+
+    private final List<NavItem> allItems = new ArrayList<>();
+    private Consumer<String> onNavigate = id -> { };
+    private Runnable onLogout = () -> { };
+
     public Sidebar() {
-        super(0);
-        navItems = new ArrayList<>();
-        initializeUI();
-        createMenuItems();
+        getStyleClass().add("sidebar");
+        setMinWidth(264);
+        setPrefWidth(264);
+
+        buildLogo();
+        buildNav();
+        buildFooter();
     }
-    private void initializeUI() {
-        this.setPrefWidth(240);
-        this.setStyle("-fx-background-color: #16213e; -fx-border-color: #2d4059; -fx-border-width: 0 2 0 0;");
-        VBox headerBox = createHeaderBox();
-        this.getChildren().add(headerBox);
-        contentBox = new VBox(5);
-        contentBox.setPadding(new Insets(10, 0, 10, 0));
-        contentBox.setStyle("-fx-background-color: transparent;");
-        scrollPane = new ScrollPane(contentBox);
-        scrollPane.setStyle("-fx-control-inner-background: #16213e; -fx-border-width: 0;");
-        scrollPane.setFitToWidth(true);
-        VBox.setVgrow(scrollPane, Priority.ALWAYS);
-        this.getChildren().add(scrollPane);
+
+    public void setOnNavigate(Consumer<String> onNavigate) {
+        this.onNavigate = onNavigate;
     }
-    private VBox createHeaderBox() {
-        VBox header = new VBox(5);
-        header.setAlignment(Pos.CENTER);
-        header.setPadding(new Insets(15, 15, 15, 15));
-        header.setStyle("-fx-background-color: rgba(124, 58, 237, 0.1);");
-        Label title = new Label("LOS SANTOS");
-        title.setFont(Font.font("Arial Black", 16));
-        title.setStyle("-fx-text-fill: #fbbf24; -fx-font-weight: bold;");
-        Label subtitle = new Label("CUSTOMS");
-        subtitle.setFont(Font.font("Arial Black", 14));
-        subtitle.setStyle("-fx-text-fill: #7c3aed;");
-        header.getChildren().addAll(title, subtitle);
-        return header;
+
+    public void setOnLogout(Runnable onLogout) {
+        this.onLogout = onLogout;
     }
-    private void createMenuItems() {
-        addMenuItem("Dashboard", Icons.getDashboardIcon(), () -> {});
-        addMenuItem("Clientes", Icons.getClientesIcon(), () -> {});
-        addMenuItem("Vehículos", Icons.getVehiculosIcon(), () -> {});
-        addMenuItem("Citas", Icons.getCitasIcon(), () -> {});
-        addMenuItem("Servicios", Icons.getServiciosIcon(), () -> {});
-        addMenuItem("Repuestos", Icons.getRepuestosIcon(), () -> {});
-        addMenuItem("Empleados", Icons.getEmpleadosIcon(), () -> {});
-        addMenuItem("Pagos", Icons.getPagosIcon(), () -> {});
-        addMenuItem("Facturación", Icons.getFacturacionIcon(), () -> {});
+
+    // =====================================================================
+    //  LOGO
+    // =====================================================================
+    private void buildLogo() {
+        StackPane logoBox = new StackPane();
+        logoBox.getStyleClass().add("logo-box");
+
+        try {
+            Image img = new Image(getClass().getResourceAsStream(
+                    "/com/lossantos/workshopmanager/images/logo.png"));
+            ImageView logo = new ImageView(img);
+            logo.setPreserveRatio(true);
+            logo.setFitWidth(190);
+            logo.setSmooth(true);
+            logoBox.getChildren().add(logo);
+            Animations.fadeIn(logo, 700);
+        } catch (Exception ex) {
+            Label fallback = new Label("LOS SANTOS\nCUSTOMS");
+            fallback.getStyleClass().add("logo-fallback");
+            logoBox.getChildren().add(fallback);
+        }
+
+        getChildren().add(logoBox);
     }
-    public void addMenuItem(String text, javafx.scene.shape.SVGPath icon, Runnable onClickAction) {
-        NavItem item = new NavItem(text, icon);
-        item.setOnClickAction(() -> {
-            selectItem(item);
-            onClickAction.run();
+
+    // =====================================================================
+    //  NAVEGACION
+    // =====================================================================
+    private void buildNav() {
+        VBox nav = new VBox(4);
+        nav.getStyleClass().add("nav-list");
+        nav.setPadding(new Insets(8, 12, 8, 12));
+
+        // --- Item principal: Dashboard ---
+        nav.getChildren().add(simpleItem("dashboard", Icons.dashboard(), "Panel de Control"));
+
+        nav.getChildren().add(sectionLabel("OPERACION"));
+
+        // --- Grupo desplegable: Operacion del taller ---
+        NavGroup operacion = new NavGroup(Icons.wrench(), "Taller");
+        operacion.addItem(subItem("clientes",   Icons.clients(),  "Clientes"));
+        operacion.addItem(subItem("vehiculos",  Icons.cars(),     "Vehiculos"));
+        operacion.addItem(subItem("citas",      Icons.calendar(), "Citas"));
+        operacion.addItem(subItem("servicios",  Icons.wrench(),   "Servicios"));
+        nav.getChildren().add(operacion);
+
+        // --- Grupo desplegable: Inventario ---
+        NavGroup inventario = new NavGroup(Icons.inventory(), "Inventario");
+        inventario.addItem(subItem("repuestos",   Icons.inventory(), "Repuestos"));
+        inventario.addItem(subItem("proveedores", Icons.supplier(),  "Proveedores"));
+        nav.getChildren().add(inventario);
+
+        // --- Grupo desplegable: Finanzas ---
+        NavGroup finanzas = new NavGroup(Icons.payment(), "Finanzas");
+        finanzas.addItem(subItem("pagos",       Icons.payment(), "Pagos"));
+        finanzas.addItem(subItem("facturacion", Icons.invoice(), "Facturacion"));
+        nav.getChildren().add(finanzas);
+
+        nav.getChildren().add(sectionLabel("ADMINISTRACION"));
+
+        // --- Grupo desplegable: Personal ---
+        NavGroup personal = new NavGroup(Icons.employees(), "Personal");
+        personal.addItem(subItem("empleados", Icons.employees(), "Empleados"));
+        personal.addItem(subItem("mecanicos", Icons.mechanic(),  "Mecanicos"));
+        nav.getChildren().add(personal);
+
+        // --- Grupo desplegable: Catalogos ---
+        NavGroup catalogos = new NavGroup(Icons.catalog(), "Catalogos");
+        catalogos.addItem(subItem("talleres",      Icons.shop(),    "Talleres"));
+        catalogos.addItem(subItem("tipo-servicio", Icons.wrench(),  "Tipos de Servicio"));
+        catalogos.addItem(subItem("marcas",        Icons.cars(),    "Marcas"));
+        nav.getChildren().add(catalogos);
+
+        nav.getChildren().add(sectionLabel("SISTEMA"));
+
+        // --- Item: Ajustes ---
+        nav.getChildren().add(simpleItem("ajustes", Icons.settings(), "Ajustes"));
+
+        ScrollPane scroll = new ScrollPane(nav);
+        scroll.setFitToWidth(true);
+        scroll.getStyleClass().add("nav-scroll");
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        getChildren().add(scroll);
+
+        // selecciona dashboard por defecto
+        if (!allItems.isEmpty()) {
+            select(allItems.get(0));
+        }
+    }
+
+    private NavItem simpleItem(String id, javafx.scene.shape.SVGPath icon, String text) {
+        NavItem item = new NavItem(id, icon, text, false);
+        allItems.add(item);
+        item.setOnMouseClicked(e -> {
+            select(item);
+            onNavigate.accept(id);
         });
-        navItems.add(item);
-        contentBox.getChildren().add(item);
-        if (navItems.size() == 1) item.setSelected(true);
+        return item;
     }
-    private void selectItem(NavItem item) {
-        for (NavItem navItem : navItems) {
-            navItem.setSelected(false);
-        }
-        item.setSelected(true);
+
+    private NavItem subItem(String id, javafx.scene.shape.SVGPath icon, String text) {
+        NavItem item = new NavItem(id, icon, text, true);
+        allItems.add(item);
+        item.setOnMouseClicked(e -> {
+            select(item);
+            onNavigate.accept(id);
+        });
+        return item;
     }
-    public void selectItemByIndex(int index) {
-        if (index >= 0 && index < navItems.size()) {
-            selectItem(navItems.get(index));
+
+    private Label sectionLabel(String text) {
+        Label lbl = new Label(text);
+        lbl.getStyleClass().add("nav-section-label");
+        return lbl;
+    }
+
+    /** Marca un item como seleccionado y deselecciona los demas. */
+    private void select(NavItem selected) {
+        for (NavItem item : allItems) {
+            item.setSelected(item == selected);
         }
+    }
+
+    // =====================================================================
+    //  PIE: CERRAR SESION
+    // =====================================================================
+    private void buildFooter() {
+        VBox footer = new VBox(0);
+        footer.getStyleClass().add("sidebar-footer");
+        footer.setPadding(new Insets(12));
+
+        // tarjeta de usuario (jefe de taller)
+        StackPane avatar = new StackPane(new Label("JT"));
+        avatar.getStyleClass().add("user-avatar");
+
+        Label name = new Label("Jefe de Taller");
+        name.getStyleClass().add("user-name");
+        Label role = new Label("Acceso total");
+        role.getStyleClass().add("user-role");
+        VBox userText = new VBox(0, name, role);
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        HBox userCard = new HBox(10, avatar, userText, spacer);
+        userCard.getStyleClass().add("user-card");
+        userCard.setAlignment(Pos.CENTER_LEFT);
+
+        // boton cerrar sesion
+        var logoutIcon = Icons.logout();
+        logoutIcon.getStyleClass().add("logout-icon");
+        Label logoutLbl = new Label("Cerrar Sesion");
+        logoutLbl.getStyleClass().add("logout-label");
+        HBox logoutBtn = new HBox(10, new StackPane(logoutIcon), logoutLbl);
+        logoutBtn.getStyleClass().add("logout-btn");
+        logoutBtn.setAlignment(Pos.CENTER_LEFT);
+        logoutBtn.setOnMouseClicked(e -> onLogout.run());
+        Animations.attachPressBounce(logoutBtn);
+
+        footer.getChildren().addAll(userCard, logoutBtn);
+        getChildren().add(footer);
     }
 }
