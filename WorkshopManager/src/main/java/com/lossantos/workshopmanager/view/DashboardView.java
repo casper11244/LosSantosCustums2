@@ -1,6 +1,6 @@
 package com.lossantos.workshopmanager.view;
 
-import com.lossantos.workshopmanager.service.MockDataProvider;
+import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.util.Animations;
 import com.lossantos.workshopmanager.util.Icons;
 import com.lossantos.workshopmanager.view.components.StatCard;
@@ -43,13 +43,13 @@ public class DashboardView {
         kpis.getStyleClass().add("kpi-grid");
 
         StatCard c1 = new StatCard(Icons.clients(),
-                String.valueOf(MockDataProvider.clientes().size()),
+                String.valueOf(ApiService.clientes().size()),
                 "Clientes registrados", "+2 este mes", "accent-purple");
         StatCard c2 = new StatCard(Icons.calendar(),
-                String.valueOf(MockDataProvider.citas().size()),
+                String.valueOf(ApiService.citas().size()),
                 "Citas activas", "3 para hoy", "accent-blue");
         StatCard c3 = new StatCard(Icons.wrench(),
-                String.valueOf(MockDataProvider.servicios().size()),
+                String.valueOf(ApiService.servicios().size()),
                 "Servicios en curso", "2 por entregar", "accent-amber");
         StatCard c4 = new StatCard(Icons.payment(),
                 "$33,950",
@@ -63,7 +63,7 @@ public class DashboardView {
 
         VBox activity = buildPanel("Actividad reciente",
                 "Ultimos movimientos del taller");
-        for (var s : MockDataProvider.servicios()) {
+        for (var s : ApiService.servicios()) {
             activity.getChildren().add(activityRow(
                     Icons.wrench(),
                     s.tipoServicio() + " - " + s.mecanico(),
@@ -73,7 +73,7 @@ public class DashboardView {
 
         VBox alerts = buildPanel("Alertas de inventario",
                 "Repuestos con stock bajo");
-        for (var r : MockDataProvider.repuestos()) {
+        for (var r : ApiService.repuestos()) {
             if (r.bajoStock()) {
                 alerts.getChildren().add(activityRow(
                         Icons.inventory(),
