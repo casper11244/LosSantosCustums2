@@ -120,5 +120,113 @@ public final class ApiService {
     public static List<Models.CatalogoItem> marcas() {
         return fetchList(ApiResource.MARCA, new TypeReference<>() {});
     }
+
+    // ---- Métodos genéricos para POST, PATCH, DELETE ----
+
+    /**
+     * POST: Crea un nuevo registro
+     */
+    public static <T> T create(ApiResource resource, Object body, Class<T> responseType) {
+        String url = ApiConfig.getInstance().resolveEndpoint(resource.getKey());
+        String jsonBody;
+        try {
+            jsonBody = MAPPER.writeValueAsString(body);
+        } catch (Exception ex) {
+            System.err.println("ApiService: serialization error -> " + ex.getMessage());
+            return null;
+        }
+
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(8))
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json")
+                .header("Authorization", ApiConfig.getInstance().getBasicAuthHeader())
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+
+        try {
+            HttpResponse<String> resp = CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                return MAPPER.readValue(resp.body(), responseType);
+            } else {
+                System.err.println("ApiService: POST error " + resp.statusCode() + " for " + url);
+            }
+        } catch (IOException | InterruptedException ex) {
+            System.err.println("ApiService: POST request failed for " + url + " -> " + ex.getMessage());
+            Thread.currentThread().interrupt();
+        } catch (Exception ex) {
+            System.err.println("ApiService: POST unexpected error -> " + ex.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * PATCH: Actualiza un registro existente
+     */
+    public static <T> T update(ApiResource resource, int id, Object body, Class<T> responseType) {
+        String url = ApiConfig.getInstance().resolveEndpoint(resource.getKey()) + "/" + id;
+        String jsonBody;
+        try {
+            jsonBody = MAPPER.writeValueAsString(body);
+        } catch (Exception ex) {
+            System.err.println("ApiService: serialization error -> " + ex.getMessage());
+            return null;
+        }
+
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(8))
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json")
+                .header("Authorization", ApiConfig.getInstance().getBasicAuthHeader())
+                .method("PATCH", HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+
+        try {
+            HttpResponse<String> resp = CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                return MAPPER.readValue(resp.body(), responseType);
+            } else {
+                System.err.println("ApiService: PATCH error " + resp.statusCode() + " for " + url);
+            }
+        } catch (IOException | InterruptedException ex) {
+            System.err.println("ApiService: PATCH request failed for " + url + " -> " + ex.getMessage());
+            Thread.currentThread().interrupt();
+        } catch (Exception ex) {
+            System.err.println("ApiService: PATCH unexpected error -> " + ex.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * DELETE: Elimina un registro
+     */
+    public static boolean delete(ApiResource resource, int id) {
+        String url = ApiConfig.getInstance().resolveEndpoint(resource.getKey()) + "/" + id;
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(8))
+                .header("Authorization", ApiConfig.getInstance().getBasicAuthHeader())
+                .DELETE()
+                .build();
+
+        try {
+            HttpResponse<String> resp = CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                return true;
+            } else {
+                System.err.println("ApiService: DELETE error " + resp.statusCode() + " for " + url);
+                return false;
+            }
+        } catch (IOException | InterruptedException ex) {
+            System.err.println("ApiService: DELETE request failed for " + url + " -> " + ex.getMessage());
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (Exception ex) {
+            System.err.println("ApiService: DELETE unexpected error -> " + ex.getMessage());
+            return false;
+        }
+    }
 }
 

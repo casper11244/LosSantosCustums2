@@ -1,0 +1,70 @@
+/* =====================================================================
+   Los Santos Customs - Interfaz del Mecanico
+   Archivo: theme-day.css
+   ---------------------------------------------------------------------
+   TEMA DIURNO.
+   Fondo claro, texto oscuro y colores de acento suavizados, siguiendo
+   la guia de arquitectura de WorkshopManager.
+
+   Solo define los "looked-up colors". La estructura esta en base.css.
+
+   Autor: Los Santos Customs - Equipo de Desarrollo
+   Version: 1.0.0
+   ===================================================================== */
+
+.root {
+
+    /* --- Colores primarios (guia de arquitectura) ------------------ */
+    -primary:        #007FFF;
+    -primary-dark:   #0056CC;
+    -primary-light:  #4CA3FF;
+
+    /* --- Colores de acento ----------------------------------------- */
+    -accent-purple:  #8338C9;
+    -accent-blue:    #3A86FF;
+    -accent-amber:   #E14E07;
+    -accent-green:   #06A77D;
+
+    /* --- Colores de estado ----------------------------------------- */
+    -success:        #06A77D;
+    -warning:        #E14E07;
+    -danger:         #D62828;
+    -info:           #3A86FF;
+
+    /* --- Fondos (tonos claros) ------------------------------------- */
+    -bg-app:             #F2F4F7;
+    -bg-sidebar:         #FFFFFF;
+    -bg-sidebar-hover:   #EDF0F4;
+    -bg-sidebar-active:  #E3ECFB;
+    -bg-topbar:          #FFFFFF;
+    -bg-card:            #FFFFFF;
+    -bg-input:           #F5F6F8;
+    -bg-input-hover:     #ECEEF1;
+
+    /* --- Fondos suaves derivados de acentos ------------------------ */
+    -bg-primary-soft:    rgba(0,127,255,0.10);
+    -bg-danger-soft:     rgba(214,40,40,0.10);
+
+    /* --- Filas de tabla -------------------------------------------- */
+    -bg-row-odd:         #F7F8FA;
+    -bg-row-hover:       #EDF0F4;
+    -bg-row-selected:    rgba(0,127,255,0.14);
+
+    /* --- Bordes ---------------------------------------------------- */
+    -border-faint:   rgba(0,0,0,0.04);
+    -border-soft:    #E2E5EA;
+    -border-strong:  #C9CDD4;
+
+    /* --- Texto ----------------------------------------------------- */
+    -text-strong:    #1B2230;
+    -text-muted:     #67707F;
+    -text-faint:     #A2A9B5;
+
+    /* Color base de seleccion de texto */
+    -fx-accent: -primary;
+}
+
+/* Fondo de la ventana / decoracion del Stage */
+.main-root {
+    -fx-background-color: -bg-app;
+}

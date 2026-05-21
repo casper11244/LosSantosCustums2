@@ -38,5 +38,13 @@ public final class ApiEventBus {
             }
         }
     }
+
+    /**
+     * Notifica cambios en los datos (creación, actualización, eliminación).
+     * Este alias es útil para refrescar vistas cuando cambian datos.
+     */
+    public void notifyChange() {
+        notifyConfigChanged();
+    }
 }
 

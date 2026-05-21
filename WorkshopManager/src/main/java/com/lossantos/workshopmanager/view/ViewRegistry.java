@@ -1,5 +1,6 @@
 package com.lossantos.workshopmanager.view;
 
+import com.lossantos.workshopmanager.config.ApiResource;
 import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.view.components.PageFactory;
 import javafx.scene.control.TableColumn;
@@ -61,8 +62,12 @@ public final class ViewRegistry {
                 PageFactory.col("Telefono", c -> c.telefono()),
                 PageFactory.col("Correo", c -> c.correo())
         );
-        return PageFactory.tablePage("Clientes",
-                "Gestion de clientes del taller", tv, com.lossantos.workshopmanager.service.ApiService::clientes);
+        return PageFactory.tablePageWithActions("Clientes",
+                "Gestion de clientes del taller", tv, com.lossantos.workshopmanager.service.ApiService::clientes,
+                () -> com.lossantos.workshopmanager.view.forms.ClienteFormBuilder.showNewClienteDialog(),
+                cliente -> com.lossantos.workshopmanager.view.forms.ClienteFormBuilder.showEditClienteDialog(cliente),
+                cliente -> ApiService.delete(ApiResource.CLIENTES, cliente.idCliente())
+        );
     }
 
     // =====================================================================
@@ -81,8 +86,12 @@ public final class ViewRegistry {
                 PageFactory.col("Color", v -> v.color()),
                 PageFactory.col("Kilometraje", v -> v.kilometraje() + " km")
         );
-        return PageFactory.tablePage("Vehiculos",
-                "Vehiculos registrados de los clientes", tv, com.lossantos.workshopmanager.service.ApiService::vehiculos);
+        return PageFactory.tablePageWithActions("Vehiculos",
+                "Vehiculos registrados de los clientes", tv, com.lossantos.workshopmanager.service.ApiService::vehiculos,
+                () -> com.lossantos.workshopmanager.view.forms.VehiculoFormBuilder.showNewVehiculoDialog(),
+                vehiculo -> com.lossantos.workshopmanager.view.forms.VehiculoFormBuilder.showEditVehiculoDialog(vehiculo),
+                vehiculo -> ApiService.delete(ApiResource.VEHICULOS, vehiculo.idVehiculo())
+        );
     }
 
     // =====================================================================
@@ -138,8 +147,12 @@ public final class ViewRegistry {
                 PageFactory.col("Codigo", r -> r.codigoFabricante()),
                 PageFactory.col("Proveedor", r -> r.proveedor())
         );
-        return PageFactory.tablePage("Inventario / Repuestos",
-                "Catalogo de repuestos y existencias", tv, com.lossantos.workshopmanager.service.ApiService::repuestos);
+        return PageFactory.tablePageWithActions("Inventario / Repuestos",
+                "Catalogo de repuestos y existencias", tv, com.lossantos.workshopmanager.service.ApiService::repuestos,
+                () -> com.lossantos.workshopmanager.view.forms.RepuestoFormBuilder.showNewRepuestoDialog(),
+                repuesto -> com.lossantos.workshopmanager.view.forms.RepuestoFormBuilder.showEditRepuestoDialog(repuesto),
+                repuesto -> ApiService.delete(ApiResource.REPUESTO, repuesto.idRepuesto())
+        );
     }
 
     // =====================================================================
@@ -155,8 +168,12 @@ public final class ViewRegistry {
                 PageFactory.col("Telefono", p -> p.telefono()),
                 PageFactory.col("Correo", p -> p.correo())
         );
-        return PageFactory.tablePage("Proveedores",
-                "Proveedores de refacciones y materiales", tv, com.lossantos.workshopmanager.service.ApiService::proveedores);
+        return PageFactory.tablePageWithActions("Proveedores",
+                "Proveedores de refacciones y materiales", tv, com.lossantos.workshopmanager.service.ApiService::proveedores,
+                () -> com.lossantos.workshopmanager.view.forms.ProveedorFormBuilder.showNewProveedorDialog(),
+                proveedor -> com.lossantos.workshopmanager.view.forms.ProveedorFormBuilder.showEditProveedorDialog(proveedor),
+                proveedor -> ApiService.delete(ApiResource.PROVEEDOR, proveedor.idProveedor())
+        );
     }
 
     // =====================================================================
