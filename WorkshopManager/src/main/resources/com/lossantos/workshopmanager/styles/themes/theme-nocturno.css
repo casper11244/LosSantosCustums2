@@ -1,0 +1,34 @@
+/* WorkshopManager - Tema NOCTURNO (oscuro, morado neon - Los Santos Customs) */
+.root {
+    -c-bg:            #100b1a;
+    -c-sidebar:       #15101f;
+    -c-sidebar-logo:  #0c0814;
+    -c-topbar:        #15101f;
+    -c-card:          #1c1630;
+    -c-input:         #221b38;
+    -c-row:           #1f1933;
+    -c-row-hover:     #2a2247;
+    -c-chip-bg:       #221b38;
+
+    -c-border:        #2e2647;
+    -c-border-soft:   #251f3c;
+    -c-border-strong: #3a3158;
+
+    -c-text:          #f1edff;
+    -c-text-dim:      #c9c2e0;
+    -c-text-muted:    #8a82a8;
+
+    -c-accent:        #8a5cf6;
+    -c-accent-2:      #6d28d9;
+    -c-accent-soft:   rgba(138,92,246,0.16);
+
+    -c-nav-hover:     #241d3b;
+    -c-nav-active:    #2c2348;
+
+    -c-success:       #34d399;
+    -c-danger:        #f87171;
+
+    -c-logout-bg:     rgba(248,113,113,0.10);
+    -c-logout-hover:  rgba(248,113,113,0.20);
+    -c-logout-border: rgba(248,113,113,0.30);
+}

@@ -1,0 +1,34 @@
+/* WorkshopManager - Tema CHROME GRAY (gris cromado metalico) */
+.root {
+    -c-bg:            #e9eaee;
+    -c-sidebar:       #f4f5f7;
+    -c-sidebar-logo:  #20242c;
+    -c-topbar:        #f4f5f7;
+    -c-card:          #ffffff;
+    -c-input:         #e9eaee;
+    -c-row:           #f1f2f4;
+    -c-row-hover:     #e4e6ea;
+    -c-chip-bg:       #e9eaee;
+
+    -c-border:        #d2d5db;
+    -c-border-soft:   #e0e2e7;
+    -c-border-strong: #b8bcc5;
+
+    -c-text:          #1a1d24;
+    -c-text-dim:      #434953;
+    -c-text-muted:    #858b96;
+
+    -c-accent:        #5b6472;
+    -c-accent-2:      #3d4350;
+    -c-accent-soft:   rgba(91,100,114,0.14);
+
+    -c-nav-hover:     #e4e6ea;
+    -c-nav-active:    #dcdfe4;
+
+    -c-success:       #2f855a;
+    -c-danger:        #c53030;
+
+    -c-logout-bg:     rgba(197,48,48,0.08);
+    -c-logout-hover:  rgba(197,48,48,0.16);
+    -c-logout-border: rgba(197,48,48,0.22);
+}
