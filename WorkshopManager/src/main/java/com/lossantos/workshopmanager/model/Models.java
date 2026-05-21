@@ -35,7 +35,7 @@ public final class Models {
     }
 
     // ===================================================================
-    //  VEHICULO  -> /api/vehiculos
+    //  VEHICULO  -> /api/vehiculo
     // ===================================================================
     public record Vehiculo(
             int idVehiculo,

@@ -17,7 +17,7 @@ public enum ApiResource {
     PUESTO              ("puesto",                 "Puestos"),
     DIRECCION           ("direccion",              "Direcciones"),
     CLIENTES            ("clientes",               "Clientes"),
-    VEHICULOS           ("vehiculos",              "Vehiculos"),
+    VEHICULOS           ("vehiculo",              "Vehiculo"),
     CITA                ("cita",                   "Citas"),
     SERVICIO            ("servicio",               "Servicios"),
     DETALLE_SERVICIO    ("detalle-servicio",       "Detalle Servicio"),
