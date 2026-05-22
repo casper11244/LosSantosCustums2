@@ -1,10 +1,9 @@
 package com.lossantos.workshopmanager.service;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.lossantos.workshopmanager.config.ApiConfig;
@@ -23,31 +22,38 @@ import java.util.List;
 /**
  * Servicio HTTP para consumir la API SantosCustoms.
  *
- * Esta clase expone los mismos métodos de lectura que el antiguo
- * MockDataProvider pero realiza peticiones HTTP GET a los endpoints
- * configurados en ApiConfig. En caso de error devuelve listas vacías
- * para evitar que la interfaz explote. Las llamadas son síncronas —
- * la UI puede bloquearse si la red es lenta; en una siguiente iteración
- * conviene llamar estos métodos desde un task/Thread y mostrar un
- * indicador de carga.
+ * Expone metodos de lectura (GET de listas) y operaciones de escritura
+ * genericas (POST, PATCH, PUT, DELETE) para TODAS las entidades de la API.
+ *
+ * IMPORTANTE sobre serializacion:
+ *  - La API SantosCustoms usa nombres de campo en camelCase (apellidoP,
+ *    idDireccion, etc.). Por eso NO se aplica SNAKE_CASE al ObjectMapper:
+ *    los formularios construyen Map<String,Object> con las claves EXACTAS
+ *    que pide el POSTMAN-JSON y se envian tal cual.
+ *  - Para la LECTURA, los modelos usan @JsonAlias / @JsonProperty para
+ *    aceptar tanto camelCase como snake_case (ver Models.java).
+ *
+ * Todas las operaciones devuelven un ApiResult con codigo HTTP y cuerpo,
+ * para que la UI pueda mostrar mensajes de error utiles.
  */
 public final class ApiService {
 
     private static final HttpClient CLIENT = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(5))
+            .connectTimeout(Duration.ofSeconds(6))
             .build();
 
-    private static final ObjectMapper MAPPER;
+    /** ObjectMapper publico para que los formularios puedan reusarlo. */
+    public static final ObjectMapper MAPPER;
 
     static {
         MAPPER = new ObjectMapper()
                 .registerModule(new JavaTimeModule())
-                .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
                 .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
                 .configure(DeserializationFeature.ACCEPT_EMPTY_STRING_AS_NULL_OBJECT, true)
-                .configure(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE, true);
+                .configure(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE, true)
+                .configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
 
-        // Registrar deserializador personalizado para Vehiculo
+        // Deserializador personalizado para Vehiculo (campos variables del API)
         SimpleModule module = new SimpleModule();
         module.addDeserializer(Models.Vehiculo.class, new VehiculoDeserializer());
         MAPPER.registerModule(module);
@@ -55,34 +61,83 @@ public final class ApiService {
 
     private ApiService() { }
 
-    // ---- Util genérica ----
+    // =====================================================================
+    //  RESULTADO DE UNA OPERACION
+    // =====================================================================
+
+    /** Resultado de una llamada HTTP de escritura. */
+    public static final class ApiResult {
+        public final boolean ok;
+        public final int status;
+        public final String body;
+        public final String error;
+
+        private ApiResult(boolean ok, int status, String body, String error) {
+            this.ok = ok;
+            this.status = status;
+            this.body = body;
+            this.error = error;
+        }
+
+        static ApiResult success(int status, String body) {
+            return new ApiResult(true, status, body, null);
+        }
+
+        static ApiResult failure(int status, String body, String error) {
+            return new ApiResult(false, status, body, error);
+        }
+
+        /** Mensaje legible para mostrar al usuario. */
+        public String message() {
+            if (ok) {
+                return "Operacion realizada correctamente.";
+            }
+            if (error != null && !error.isBlank()) {
+                return error;
+            }
+            String detail = (body == null || body.isBlank()) ? "" : "\n" + body.trim();
+            return "El servidor respondio con codigo HTTP " + status + "." + detail;
+        }
+    }
+
+    // =====================================================================
+    //  LECTURA GENERICA
+    // =====================================================================
+
     private static <T> List<T> fetchList(ApiResource resource, TypeReference<List<T>> typeRef) {
-        String url = ApiConfig.getInstance().resolveEndpoint(resource.getKey());
+        return fetchListFrom(resource.getKey(), typeRef);
+    }
+
+    private static <T> List<T> fetchListFrom(String resourceKey, TypeReference<List<T>> typeRef) {
+        String url = ApiConfig.getInstance().resolveEndpoint(resourceKey);
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(8))
+                .timeout(Duration.ofSeconds(10))
                 .header("Accept", "application/json")
                 .header("Authorization", ApiConfig.getInstance().getBasicAuthHeader())
                 .GET()
                 .build();
-
         try {
             HttpResponse<String> resp = CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
-                return MAPPER.readValue(resp.body(), typeRef);
+                String body = resp.body();
+                if (body == null || body.isBlank()) {
+                    return Collections.emptyList();
+                }
+                return MAPPER.readValue(body, typeRef);
             } else {
-                System.err.println("ApiService: error http " + resp.statusCode() + " for " + url);
+                System.err.println("ApiService GET " + url + " -> HTTP " + resp.statusCode());
             }
         } catch (IOException | InterruptedException ex) {
-            System.err.println("ApiService: request failed for " + url + " -> " + ex.getMessage());
+            System.err.println("ApiService GET " + url + " fallo -> " + ex.getMessage());
             Thread.currentThread().interrupt();
         } catch (Exception ex) {
-            System.err.println("ApiService: unexpected error -> " + ex.getMessage());
+            System.err.println("ApiService GET error inesperado -> " + ex.getMessage());
         }
         return Collections.emptyList();
     }
 
-    // ---- Métodos públicos que usa la UI (nombres compatibles con MockDataProvider) ----
+    // ---- Metodos de lista por entidad (los usa la UI) ----
     public static List<Models.Cliente> clientes() {
         return fetchList(ApiResource.CLIENTES, new TypeReference<>() {});
     }
@@ -112,7 +167,8 @@ public final class ApiService {
     }
 
     public static List<Models.Facturacion> facturaciones() {
-        return fetchList(ApiResource.FACTURACION, new TypeReference<>() {});
+        // La API expone el detalle completo en /facturacion/detalle
+        return fetchListFrom("facturacion/detalle", new TypeReference<>() {});
     }
 
     public static List<Models.Empleado> empleados() {
@@ -127,121 +183,113 @@ public final class ApiService {
         return fetchList(ApiResource.TALLER, new TypeReference<>() {});
     }
 
-    // catalogos
+    // ---- Catalogos ----
+    public static List<Models.CatalogoItem> catalogo(ApiResource resource) {
+        return fetchList(resource, new TypeReference<>() {});
+    }
+
     public static List<Models.CatalogoItem> tipoServicio() {
-        return fetchList(ApiResource.TIPO_SERVICIO, new TypeReference<>() {});
+        return catalogo(ApiResource.TIPO_SERVICIO);
     }
 
     public static List<Models.CatalogoItem> marcas() {
-        return fetchList(ApiResource.MARCA, new TypeReference<>() {});
+        return catalogo(ApiResource.MARCA);
     }
 
-    // ---- Métodos genéricos para POST, PATCH, DELETE ----
+    // =====================================================================
+    //  ESCRITURA GENERICA
+    // =====================================================================
 
-    /**
-     * POST: Crea un nuevo registro
-     */
-    public static <T> T create(ApiResource resource, Object body, Class<T> responseType) {
+    /** POST: crea un registro nuevo. */
+    public static ApiResult create(ApiResource resource, Object body) {
         String url = ApiConfig.getInstance().resolveEndpoint(resource.getKey());
-        String jsonBody;
-        try {
-            jsonBody = MAPPER.writeValueAsString(body);
-        } catch (Exception ex) {
-            System.err.println("ApiService: serialization error -> " + ex.getMessage());
-            return null;
-        }
-
-        HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(8))
-                .header("Accept", "application/json")
-                .header("Content-Type", "application/json")
-                .header("Authorization", ApiConfig.getInstance().getBasicAuthHeader())
-                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-                .build();
-
-        try {
-            HttpResponse<String> resp = CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
-                return MAPPER.readValue(resp.body(), responseType);
-            } else {
-                System.err.println("ApiService: POST error " + resp.statusCode() + " for " + url);
-            }
-        } catch (IOException | InterruptedException ex) {
-            System.err.println("ApiService: POST request failed for " + url + " -> " + ex.getMessage());
-            Thread.currentThread().interrupt();
-        } catch (Exception ex) {
-            System.err.println("ApiService: POST unexpected error -> " + ex.getMessage());
-        }
-        return null;
+        return send("POST", url, body);
     }
 
-    /**
-     * PATCH: Actualiza un registro existente
-     */
-    public static <T> T update(ApiResource resource, int id, Object body, Class<T> responseType) {
+    /** PATCH: actualiza parcialmente un registro. id numerico. */
+    public static ApiResult update(ApiResource resource, int id, Object body) {
+        return update(resource, String.valueOf(id), body);
+    }
+
+    /** PATCH: actualiza parcialmente un registro. id como texto (ej. Rol). */
+    public static ApiResult update(ApiResource resource, String id, Object body) {
         String url = ApiConfig.getInstance().resolveEndpoint(resource.getKey()) + "/" + id;
-        String jsonBody;
-        try {
-            jsonBody = MAPPER.writeValueAsString(body);
-        } catch (Exception ex) {
-            System.err.println("ApiService: serialization error -> " + ex.getMessage());
-            return null;
-        }
-
-        HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(8))
-                .header("Accept", "application/json")
-                .header("Content-Type", "application/json")
-                .header("Authorization", ApiConfig.getInstance().getBasicAuthHeader())
-                .method("PATCH", HttpRequest.BodyPublishers.ofString(jsonBody))
-                .build();
-
-        try {
-            HttpResponse<String> resp = CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
-                return MAPPER.readValue(resp.body(), responseType);
-            } else {
-                System.err.println("ApiService: PATCH error " + resp.statusCode() + " for " + url);
-            }
-        } catch (IOException | InterruptedException ex) {
-            System.err.println("ApiService: PATCH request failed for " + url + " -> " + ex.getMessage());
-            Thread.currentThread().interrupt();
-        } catch (Exception ex) {
-            System.err.println("ApiService: PATCH unexpected error -> " + ex.getMessage());
-        }
-        return null;
+        return send("PATCH", url, body);
     }
 
-    /**
-     * DELETE: Elimina un registro
-     */
-    public static boolean delete(ApiResource resource, int id) {
+    /** PUT: reemplaza completamente un registro (Puesto, EstadoCita, etc.). */
+    public static ApiResult replace(ApiResource resource, int id, Object body) {
+        return replace(resource, String.valueOf(id), body);
+    }
+
+    /** PUT: reemplaza completamente un registro. id como texto. */
+    public static ApiResult replace(ApiResource resource, String id, Object body) {
+        String url = ApiConfig.getInstance().resolveEndpoint(resource.getKey()) + "/" + id;
+        return send("PUT", url, body);
+    }
+
+    /** DELETE: elimina un registro. id numerico. */
+    public static ApiResult delete(ApiResource resource, int id) {
+        return delete(resource, String.valueOf(id));
+    }
+
+    /** DELETE: elimina un registro. id como texto (ej. Rol). */
+    public static ApiResult delete(ApiResource resource, String id) {
         String url = ApiConfig.getInstance().resolveEndpoint(resource.getKey()) + "/" + id;
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(8))
+                .timeout(Duration.ofSeconds(10))
+                .header("Accept", "application/json")
                 .header("Authorization", ApiConfig.getInstance().getBasicAuthHeader())
                 .DELETE()
                 .build();
-
         try {
             HttpResponse<String> resp = CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
-                return true;
-            } else {
-                System.err.println("ApiService: DELETE error " + resp.statusCode() + " for " + url);
-                return false;
+                return ApiResult.success(resp.statusCode(), resp.body());
             }
+            return ApiResult.failure(resp.statusCode(), resp.body(),
+                    "No se pudo eliminar el registro (HTTP " + resp.statusCode()
+                    + "). Puede que tenga datos relacionados.");
         } catch (IOException | InterruptedException ex) {
-            System.err.println("ApiService: DELETE request failed for " + url + " -> " + ex.getMessage());
             Thread.currentThread().interrupt();
-            return false;
+            return ApiResult.failure(0, null,
+                    "No hay conexion con el servidor. Revisa la IP en Ajustes.\n" + ex.getMessage());
         } catch (Exception ex) {
-            System.err.println("ApiService: DELETE unexpected error -> " + ex.getMessage());
-            return false;
+            return ApiResult.failure(0, null, "Error inesperado: " + ex.getMessage());
+        }
+    }
+
+    /** Envia una peticion con cuerpo JSON usando el metodo indicado. */
+    private static ApiResult send(String method, String url, Object body) {
+        String jsonBody;
+        try {
+            jsonBody = MAPPER.writeValueAsString(body);
+        } catch (Exception ex) {
+            return ApiResult.failure(0, null, "Error al preparar los datos: " + ex.getMessage());
+        }
+
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(10))
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json")
+                .header("Authorization", ApiConfig.getInstance().getBasicAuthHeader())
+                .method(method, HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+        try {
+            HttpResponse<String> resp = CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                return ApiResult.success(resp.statusCode(), resp.body());
+            }
+            return ApiResult.failure(resp.statusCode(), resp.body(),
+                    "El servidor rechazo la operacion (HTTP " + resp.statusCode() + ").");
+        } catch (IOException | InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return ApiResult.failure(0, null,
+                    "No hay conexion con el servidor. Revisa la IP en Ajustes.\n" + ex.getMessage());
+        } catch (Exception ex) {
+            return ApiResult.failure(0, null, "Error inesperado: " + ex.getMessage());
         }
     }
 }
-

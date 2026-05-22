@@ -14,8 +14,8 @@ import javafx.stage.Stage;
  * Sistema de gestion para taller mecanico - Los Santos Customs.
  * Interfaz del JEFE DE TALLER (sin pantalla de login, acceso total).
  *
- * NOTA: Esta entrega es PURA INTERFAZ. No hay conexion a la API; los datos
- * son de muestra. La conexion real se integra despues usando ApiConfig.
+ * La aplicacion esta conectada a la API SantosCustoms vía ApiService.
+ * La IP/credenciales del servidor se configuran en la vista de Ajustes.
  */
 public class WorkshopManagerApp extends Application {
 

@@ -7,8 +7,6 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Vista principal de WorkshopManager (panel del jefe de taller).
@@ -32,7 +30,6 @@ public class MainView {
     private final TopBar topBar = new TopBar();
     private final Sidebar sidebar = new Sidebar();
 
-    private final Map<String, Region> cache = new HashMap<>();
     private Runnable onLogout = () -> { };
 
     public MainView() {
@@ -74,7 +71,9 @@ public class MainView {
             return;
         }
 
-        Region view = cache.computeIfAbsent(viewId, id -> supplier.get());
+        // Se reconstruye la vista en cada navegacion para que siempre
+        // muestre datos frescos del API (no se cachea).
+        Region view = supplier.get();
 
         topBar.setSectionTitle(titleFor(viewId));
 
@@ -91,22 +90,28 @@ public class MainView {
 
     private String titleFor(String viewId) {
         return switch (viewId) {
-            case "dashboard"     -> "Panel de Control";
-            case "clientes"      -> "Clientes";
-            case "vehiculos"     -> "Vehiculos";
-            case "citas"         -> "Citas";
-            case "servicios"     -> "Servicios";
-            case "repuestos"     -> "Inventario / Repuestos";
-            case "proveedores"   -> "Proveedores";
-            case "pagos"         -> "Pagos";
-            case "facturacion"   -> "Facturacion";
-            case "empleados"     -> "Empleados";
-            case "mecanicos"     -> "Mecanicos";
-            case "talleres"      -> "Talleres";
-            case "tipo-servicio" -> "Tipos de Servicio";
-            case "marcas"        -> "Marcas";
-            case "ajustes"       -> "Ajustes";
-            default              -> "WorkshopManager";
+            case "dashboard"        -> "Panel de Control";
+            case "clientes"         -> "Clientes";
+            case "vehiculos"        -> "Vehiculos";
+            case "citas"            -> "Citas";
+            case "servicios"        -> "Servicios";
+            case "repuestos"        -> "Inventario / Repuestos";
+            case "proveedores"      -> "Proveedores";
+            case "pagos"            -> "Pagos";
+            case "facturacion"      -> "Facturacion";
+            case "empleados"        -> "Empleados";
+            case "mecanicos"        -> "Mecanicos";
+            case "talleres"         -> "Talleres";
+            case "tipo-servicio"    -> "Tipos de Servicio";
+            case "estado-servicio"  -> "Estados de Servicio";
+            case "estado-cita"      -> "Estados de Cita";
+            case "estado-pago"      -> "Estados de Pago";
+            case "tipo-pago"        -> "Tipos de Pago";
+            case "metodo"           -> "Metodos de Pago";
+            case "marcas"           -> "Marcas";
+            case "categorias"       -> "Categorias";
+            case "ajustes"          -> "Ajustes";
+            default                 -> "WorkshopManager";
         };
     }
 }

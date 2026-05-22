@@ -8,6 +8,7 @@ module com.lossantos.workshopmanager {
     requires java.prefs;
 
     opens com.lossantos.workshopmanager.app to javafx.graphics, javafx.fxml;
+    // Jackson necesita reflexion sobre los records del modelo
     opens com.lossantos.workshopmanager.model to com.fasterxml.jackson.databind;
 
     exports com.lossantos.workshopmanager.app;
@@ -17,4 +18,5 @@ module com.lossantos.workshopmanager {
     exports com.lossantos.workshopmanager.util;
     exports com.lossantos.workshopmanager.view;
     exports com.lossantos.workshopmanager.view.components;
+    exports com.lossantos.workshopmanager.view.forms;
 }

@@ -4,52 +4,55 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 /**
- * Diálogo genérico para formularios CRUD.
+ * Dialogo generico para formularios CRUD.
  *
- * Se usa para crear y editar registros de cualquier tipo.
- * El usuario proporciona el contenido del formulario (VBox con campos).
+ * El callback OnSubmit devuelve true si la operacion fue exitosa: solo en
+ * ese caso el dialogo se cierra. Si devuelve false (error de validacion o
+ * de red) el dialogo permanece abierto para que el usuario corrija.
  */
 public class FormDialog {
 
+    /** Devuelve true si la operacion termino bien (y el dialogo debe cerrarse). */
     public interface OnSubmit {
-        void handle();
+        boolean handle();
     }
 
     private final Stage stage;
-    private final VBox root;
-    private final OnSubmit onSubmit;
     private boolean submitted = false;
 
-    public FormDialog(String title, VBox formContent, OnSubmit onSubmit) {
+    public FormDialog(String title, Region formContent, OnSubmit onSubmit) {
         this.stage = new Stage();
-        this.onSubmit = onSubmit;
-
+        stage.initModality(Modality.APPLICATION_MODAL);
         stage.setTitle(title);
-        stage.setWidth(600);
-        stage.setHeight(500);
-        stage.setResizable(false);
+        stage.setWidth(620);
+        stage.setHeight(620);
+        stage.setMinWidth(520);
+        stage.setMinHeight(420);
 
-        root = new VBox(20);
+        VBox root = new VBox(18);
         root.getStyleClass().add("form-dialog");
-        root.setPadding(new Insets(28));
+        root.setPadding(new Insets(26));
 
-        // Encabezado
         Text titleText = new Text(title);
         titleText.getStyleClass().add("form-title");
 
-        // Contenido del formulario
-        VBox.setVgrow(formContent, Priority.ALWAYS);
+        // El formulario va dentro de un ScrollPane por si tiene muchos campos
+        ScrollPane scroll = new ScrollPane(formContent);
+        scroll.setFitToWidth(true);
+        scroll.getStyleClass().add("form-scroll");
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        VBox.setVgrow(scroll, Priority.ALWAYS);
 
-        // Botones
         HBox buttons = new HBox(12);
         buttons.setAlignment(Pos.CENTER_RIGHT);
 
@@ -59,24 +62,32 @@ public class FormDialog {
 
         Button submitBtn = new Button("Guardar");
         submitBtn.getStyleClass().addAll("btn", "btn-primary");
+        submitBtn.setDefaultButton(true);
         submitBtn.setOnAction(e -> {
-            submitted = true;
+            submitBtn.setDisable(true);
+            cancelBtn.setDisable(true);
             try {
-                onSubmit.handle();
-                stage.close();
+                boolean ok = onSubmit.handle();
+                if (ok) {
+                    submitted = true;
+                    stage.close();
+                }
             } catch (Exception ex) {
-                System.err.println("FormDialog: submit error -> " + ex.getMessage());
+                System.err.println("FormDialog: error en submit -> " + ex.getMessage());
+            } finally {
+                submitBtn.setDisable(false);
+                cancelBtn.setDisable(false);
             }
         });
 
         buttons.getChildren().addAll(cancelBtn, submitBtn);
-
-        root.getChildren().addAll(titleText, formContent, buttons);
+        root.getChildren().addAll(titleText, scroll, buttons);
 
         Scene scene = new Scene(root);
-        scene.getStylesheets().addAll(
-                getClass().getResource("/com/lossantos/workshopmanager/styles/base.css").toExternalForm()
-        );
+        try {
+            scene.getStylesheets().add(getClass().getResource(
+                    "/com/lossantos/workshopmanager/styles/base.css").toExternalForm());
+        } catch (Exception ignored) { }
 
         stage.setScene(scene);
     }
@@ -89,4 +100,3 @@ public class FormDialog {
         return submitted;
     }
 }
-

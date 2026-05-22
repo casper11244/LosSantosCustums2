@@ -4,143 +4,51 @@ import com.lossantos.workshopmanager.config.ApiResource;
 import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.view.components.FormDialog;
-import com.lossantos.workshopmanager.util.ApiEventBus;
-import javafx.geometry.Insets;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
- * Constructor de formularios para la entidad Proveedor.
+ * Formularios CRUD para Proveedor -> /api/proveedor
+ *
+ * POST/PATCH requieren: nombreEmpresa, contacto, telefono, email, idTaller.
  */
 public final class ProveedorFormBuilder {
 
     private ProveedorFormBuilder() { }
 
     public static void showNewProveedorDialog() {
-        VBox formContent = buildProveedorForm(null);
-
-        FormDialog dialog = new FormDialog("Crear nuevo proveedor", formContent, () -> {
-            Map<String, Object> data = collectProveedorData(formContent);
-
-            try {
-                Models.Proveedor result = ApiService.create(
-                        ApiResource.PROVEEDOR,
-                        data,
-                        Models.Proveedor.class
-                );
-                if (result != null) {
-                    showSuccess("Proveedor creado exitosamente (#" + result.idProveedor() + ")");
-                    ApiEventBus.getInstance().notifyChange();
-                } else {
-                    showError("Error al crear el proveedor");
-                }
-            } catch (Exception ex) {
-                showError("Error: " + ex.getMessage());
-            }
-        });
-
-        dialog.show();
+        FormBuilder fb = form(null);
+        new FormDialog("Registrar nuevo proveedor", fb.getNode(),
+                () -> FormHelper.submit(fb,
+                        () -> ApiService.create(ApiResource.PROVEEDOR, fb.collect()),
+                        "Proveedor registrado correctamente.")
+        ).show();
     }
 
-    public static void showEditProveedorDialog(Models.Proveedor proveedor) {
-        VBox formContent = buildProveedorForm(proveedor);
-
-        FormDialog dialog = new FormDialog("Editar proveedor: " + proveedor.nombre(), formContent, () -> {
-            Map<String, Object> data = collectProveedorData(formContent);
-
-            try {
-                Models.Proveedor result = ApiService.update(
-                        ApiResource.PROVEEDOR,
-                        proveedor.idProveedor(),
-                        data,
-                        Models.Proveedor.class
-                );
-                if (result != null) {
-                    showSuccess("Proveedor actualizado exitosamente");
-                    ApiEventBus.getInstance().notifyChange();
-                } else {
-                    showError("Error al actualizar el proveedor");
-                }
-            } catch (Exception ex) {
-                showError("Error: " + ex.getMessage());
-            }
-        });
-
-        dialog.show();
+    public static void showEditProveedorDialog(Models.Proveedor p) {
+        FormBuilder fb = form(p);
+        new FormDialog("Editar proveedor: " + p.nombre(), fb.getNode(),
+                () -> FormHelper.submit(fb,
+                        () -> ApiService.update(ApiResource.PROVEEDOR, p.idProveedor(), fb.collect()),
+                        "Proveedor actualizado correctamente.")
+        ).show();
     }
 
-    private static VBox buildProveedorForm(Models.Proveedor proveedor) {
-        VBox form = new VBox(16);
-        form.setPadding(new Insets(12));
-
-        TextField nombre = new TextField();
-        nombre.setPromptText("Ej: Autopartes García S.A. de C.V.");
-        nombre.getStyleClass().add("form-input");
-        if (proveedor != null) nombre.setText(proveedor.nombre());
-
-        TextField contacto = new TextField();
-        contacto.setPromptText("Ej: Lic. García");
-        contacto.getStyleClass().add("form-input");
-        if (proveedor != null) contacto.setText(proveedor.contacto());
-
-        TextField telefono = new TextField();
-        telefono.setPromptText("Ej: 5587654321");
-        telefono.getStyleClass().add("form-input");
-        if (proveedor != null) telefono.setText(proveedor.telefono());
-
-        TextField correo = new TextField();
-        correo.setPromptText("Ej: ventas@autoparts.com");
-        correo.getStyleClass().add("form-input");
-        if (proveedor != null) correo.setText(proveedor.correo());
-
-        form.setUserData(new Object[]{nombre, contacto, telefono, correo});
-
-        addFieldLabel(form, "Nombre:", nombre);
-        addFieldLabel(form, "Contacto:", contacto);
-        addFieldLabel(form, "Teléfono:", telefono);
-        addFieldLabel(form, "Correo:", correo);
-
-        return form;
+    public static void deleteProveedor(Models.Proveedor p) {
+        FormHelper.delete("el proveedor " + p.nombre(),
+                () -> ApiService.delete(ApiResource.PROVEEDOR, p.idProveedor()));
     }
 
-    private static void addFieldLabel(VBox form, String label, TextField field) {
-        javafx.scene.control.Label lbl = new javafx.scene.control.Label(label);
-        lbl.getStyleClass().add("form-label");
-        form.getChildren().addAll(lbl, field);
-    }
-
-    private static Map<String, Object> collectProveedorData(VBox form) {
-        Object[] fields = (Object[]) form.getUserData();
-        TextField nombre = (TextField) fields[0];
-        TextField contacto = (TextField) fields[1];
-        TextField telefono = (TextField) fields[2];
-        TextField correo = (TextField) fields[3];
-
-        Map<String, Object> data = new HashMap<>();
-        data.put("nombre", nombre.getText());
-        data.put("contacto", contacto.getText());
-        data.put("telefono", telefono.getText());
-        data.put("correo", correo.getText());
-
-        return data;
-    }
-
-    private static void showSuccess(String message) {
-        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
-        alert.setTitle("Éxito");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
-
-    private static void showError(String message) {
-        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
-        alert.setTitle("Error");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+    private static FormBuilder form(Models.Proveedor p) {
+        FormBuilder fb = new FormBuilder();
+        fb.text("nombreEmpresa", "Nombre de la empresa",
+                p == null ? null : p.nombre(), "Ej: Refacciones Automotrices S.A.").required();
+        fb.text("contacto", "Persona de contacto",
+                p == null ? null : p.contacto(), "Ej: Pedro Martinez").required();
+        fb.text("telefono", "Telefono",
+                p == null ? null : p.telefono(), "Ej: 5555667788").required();
+        fb.text("email", "Email",
+                p == null ? null : p.correo(), "Ej: ventas@proveedor.com").required();
+        fb.integer("idTaller", "ID Taller",
+                p == null ? 1 : p.idTaller(), "Ej: 1").required();
+        return fb;
     }
 }

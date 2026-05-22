@@ -21,7 +21,7 @@ import javafx.scene.text.Text;
  * Muestra un panorama general con KPIs (clientes, citas, servicios, ingresos)
  * y paneles de actividad reciente y alertas de inventario.
  *
- * Datos de muestra: ver MockDataProvider (no hay conexion a la API).
+ * Los datos provienen en vivo de la API SantosCustoms vía ApiService.
  */
 public class DashboardView {
 

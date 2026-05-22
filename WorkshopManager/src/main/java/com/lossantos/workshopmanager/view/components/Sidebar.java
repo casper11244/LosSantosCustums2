@@ -120,9 +120,15 @@ public class Sidebar extends VBox {
 
         // --- Grupo desplegable: Catalogos ---
         NavGroup catalogos = new NavGroup(Icons.catalog(), "Catalogos");
-        catalogos.addItem(subItem("talleres",      Icons.shop(),    "Talleres"));
-        catalogos.addItem(subItem("tipo-servicio", Icons.wrench(),  "Tipos de Servicio"));
-        catalogos.addItem(subItem("marcas",        Icons.cars(),    "Marcas"));
+        catalogos.addItem(subItem("talleres",        Icons.shop(),    "Talleres"));
+        catalogos.addItem(subItem("tipo-servicio",   Icons.wrench(),  "Tipos de Servicio"));
+        catalogos.addItem(subItem("estado-servicio", Icons.wrench(),  "Estados de Servicio"));
+        catalogos.addItem(subItem("estado-cita",     Icons.calendar(),"Estados de Cita"));
+        catalogos.addItem(subItem("estado-pago",     Icons.payment(), "Estados de Pago"));
+        catalogos.addItem(subItem("tipo-pago",       Icons.payment(), "Tipos de Pago"));
+        catalogos.addItem(subItem("metodo",          Icons.payment(), "Metodos de Pago"));
+        catalogos.addItem(subItem("marcas",          Icons.cars(),    "Marcas"));
+        catalogos.addItem(subItem("categorias",      Icons.cars(),    "Categorias"));
         nav.getChildren().add(catalogos);
 
         nav.getChildren().add(sectionLabel("SISTEMA"));

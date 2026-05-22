@@ -1,14 +1,15 @@
 package com.lossantos.workshopmanager.view.components;
 
 import com.lossantos.workshopmanager.util.Animations;
+import com.lossantos.workshopmanager.util.ApiEventBus;
 import com.lossantos.workshopmanager.util.Icons;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -16,68 +17,81 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
-import javafx.scene.text.Text;
 
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Fabrica de paginas con tabla.
+ * Fabrica de paginas con tabla CRUD.
  *
- * Construye de forma consistente cada modulo CRUD: titulo + subtitulo,
- * barra de herramientas (buscador + boton Nuevo + Actualizar) y la TableView.
+ * Construye de forma consistente cada modulo: titulo + barra de herramientas
+ * (buscador en vivo + boton Nuevo + Actualizar) + tabla con columna de
+ * acciones (Editar / Eliminar).
  *
- * Se usa generica para soportar cualquier tipo de modelo.
+ * El refresco de datos:
+ *   - El boton "Actualizar" vuelve a pedir la lista al API.
+ *   - Tambien se suscribe al ApiEventBus, de modo que cuando un formulario
+ *     crea/edita/elimina un registro, la tabla se actualiza sola.
+ *   - El listener se libera cuando la pagina sale de escena (evita fugas).
  */
 public final class PageFactory {
 
     private PageFactory() { }
 
-    /**
-     * Construye una pagina estandar con tabla.
-     *
-     * @param title       titulo de la pagina
-     * @param subtitle    descripcion corta
-     * @param table       TableView ya configurada con sus columnas
-     * @param <T>         tipo del modelo
-     */
-    public static <T> VBox tablePage(String title, String subtitle, TableView<T> table, Supplier<java.util.List<T>> dataSupplier) {
+    /** Pagina de solo lectura (sin acciones CRUD). */
+    public static <T> VBox tablePage(String title, String subtitle,
+                                     TableView<T> table,
+                                     Supplier<List<T>> dataSupplier) {
         return tablePageWithActions(title, subtitle, table, dataSupplier, null, null, null);
     }
 
     /**
-     * Construye una pagina con tabla y acciones CRUD (crear, editar, eliminar).
+     * Pagina con tabla y acciones CRUD completas.
      *
-     * @param title         titulo de la pagina
-     * @param subtitle      descripcion corta
-     * @param table         TableView ya configurada con sus columnas
-     * @param dataSupplier  proveedor de datos para refrescar
-     * @param onNew         callback al hacer click en "Nuevo" (puede ser null)
-     * @param onEdit        callback al hacer click en "Editar" - recibe el objeto seleccionado (puede ser null)
-     * @param onDelete      callback al hacer click en "Eliminar" - recibe el objeto seleccionado (puede ser null)
-     * @param <T>           tipo del modelo
+     * @param onNew    accion del boton "Nuevo" (null para ocultarlo)
+     * @param onEdit   accion "Editar" por fila (null para ocultarla)
+     * @param onDelete accion "Eliminar" por fila (null para ocultarla)
      */
-    public static <T> VBox tablePageWithActions(String title, String subtitle, TableView<T> table,
-                                                 Supplier<java.util.List<T>> dataSupplier,
-                                                 Runnable onNew,
-                                                 Consumer<T> onEdit,
-                                                 Consumer<T> onDelete) {
+    public static <T> VBox tablePageWithActions(String title, String subtitle,
+                                                TableView<T> table,
+                                                Supplier<List<T>> dataSupplier,
+                                                Runnable onNew,
+                                                Consumer<T> onEdit,
+                                                Consumer<T> onDelete) {
         VBox root = new VBox(20);
         root.getStyleClass().add("page");
         root.setPadding(new Insets(28, 32, 32, 32));
 
         // ---- Encabezado ----
         VBox titleBox = new VBox(4);
-        Text t = new Text(title);
+        Label t = new Label(title);
         t.getStyleClass().add("page-title");
-        Text s = new Text(subtitle);
+        Label s = new Label(subtitle);
         s.getStyleClass().add("page-subtitle");
         titleBox.getChildren().addAll(t, s);
+
+        // ---- Tabla preparada con buscador en vivo ----
+        table.getStyleClass().add("data-table");
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        table.setPlaceholder(new Label("Sin registros para mostrar"));
+        VBox.setVgrow(table, Priority.ALWAYS);
+
+        if (onEdit != null || onDelete != null) {
+            addActionsColumn(table, onEdit, onDelete);
+        }
+
+        // Lista observable base + filtro de busqueda
+        javafx.collections.ObservableList<T> baseList =
+                FXCollections.observableArrayList(table.getItems());
+        FilteredList<T> filtered = new FilteredList<>(baseList, p -> true);
+        SortedList<T> sorted = new SortedList<>(filtered);
+        sorted.comparatorProperty().bind(table.comparatorProperty());
+        table.setItems(sorted);
 
         // ---- Barra de herramientas ----
         HBox toolbar = new HBox(12);
@@ -95,65 +109,98 @@ public final class PageFactory {
         HBox.setHgrow(search, Priority.ALWAYS);
         HBox.setHgrow(searchBox, Priority.ALWAYS);
 
-        Button refreshBtn = iconButton(Icons.refresh(), "Actualizar", "btn-ghost");
-        // refrescar tabla con nueva peticion al API
-        refreshBtn.setOnAction(e -> {
-            try {
-                java.util.List<T> fresh = dataSupplier.get();
-                table.setItems(FXCollections.observableArrayList(fresh));
-            } catch (Exception ex) {
-                System.err.println("PageFactory: refresh failed -> " + ex.getMessage());
-            }
-        });
-        // tambien suscribimos la misma accion al ApiEventBus para que al cambiar
-        // la configuracion de API (host/credenciales) las vistas se refresquen
-        // automaticamente sin necesidad de pulsar el boton.
-        com.lossantos.workshopmanager.util.ApiEventBus.getInstance().addListener(() -> {
-            try {
-                java.util.List<T> fresh = dataSupplier.get();
-                table.setItems(FXCollections.observableArrayList(fresh));
-            } catch (Exception ex) {
-                System.err.println("PageFactory: auto-refresh failed -> " + ex.getMessage());
-            }
+        // filtro en vivo: busca el texto en cualquier columna
+        search.textProperty().addListener((obs, oldV, newV) -> {
+            String q = newV == null ? "" : newV.toLowerCase().trim();
+            filtered.setPredicate(item -> q.isEmpty() || rowMatches(table, item, q));
         });
 
-        Button newBtn = iconButton(Icons.check(), "Nuevo registro", "btn-primary");
+        Button refreshBtn = iconButton(Icons.refresh(), "Actualizar", "btn-ghost");
+        Button newBtn = null;
+
+        // accion de recarga compartida
+        Runnable reload = () -> {
+            try {
+                List<T> fresh = dataSupplier.get();
+                baseList.setAll(fresh);
+            } catch (Exception ex) {
+                System.err.println("PageFactory: recarga fallo -> " + ex.getMessage());
+            }
+        };
+        refreshBtn.setOnAction(e -> reload.run());
+
         if (onNew != null) {
+            newBtn = iconButton(Icons.check(), "Nuevo registro", "btn-primary");
             newBtn.setOnAction(e -> onNew.run());
         }
 
-        toolbar.getChildren().addAll(searchBox, refreshBtn, newBtn);
-
-        // ---- Tabla ----
-        table.getStyleClass().add("data-table");
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        VBox.setVgrow(table, Priority.ALWAYS);
-
-        // Agregar columna de acciones si hay callbacks
-        if (onEdit != null || onDelete != null) {
-            addActionsColumn(table, onEdit, onDelete, dataSupplier);
+        toolbar.getChildren().add(searchBox);
+        toolbar.getChildren().add(refreshBtn);
+        if (newBtn != null) {
+            toolbar.getChildren().add(newBtn);
         }
 
+        // ---- Tarjeta contenedora de la tabla ----
         VBox card = new VBox(0, table);
         card.getStyleClass().add("table-card");
         VBox.setVgrow(card, Priority.ALWAYS);
 
         root.getChildren().addAll(titleBox, toolbar, card);
 
-        // animacion de entrada en cascada
-        Animations.staggerInUp(70, titleBox, toolbar, card);
+        // ---- Auto-refresco via ApiEventBus ----
+        Runnable busListener = () -> Platform.runLater(reload);
+        ApiEventBus.getInstance().addListener(busListener);
+        // liberar el listener cuando la pagina abandona la escena (evita fugas)
+        root.sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene == null) {
+                ApiEventBus.getInstance().removeListener(busListener);
+            }
+        });
 
+        Animations.staggerInUp(70, titleBox, toolbar, card);
         return root;
     }
 
     /**
-     * Agrega una columna de acciones (Editar | Eliminar) a la tabla.
+     * Comprueba si alguna columna de texto de la fila contiene el texto buscado.
+     * Evalua el cellValueFactory de cada columna directamente sobre el item.
      */
-    private static <T> void addActionsColumn(TableView<T> table, Consumer<T> onEdit, Consumer<T> onDelete,
-                                             Supplier<java.util.List<T>> dataSupplier) {
+    private static <T> boolean rowMatches(TableView<T> table, T item, String query) {
+        for (TableColumn<T, ?> col : table.getColumns()) {
+            if (columnMatches(table, col, item, query)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Evalua una sola columna (con su tipo de celda capturado en C). */
+    private static <T, C> boolean columnMatches(TableView<T> table,
+                                                TableColumn<T, C> col,
+                                                T item, String query) {
+        var factory = col.getCellValueFactory();
+        if (factory == null) {
+            return false;   // columna sin extractor (ej. la de Acciones)
+        }
+        try {
+            var feature = new TableColumn.CellDataFeatures<>(table, col, item);
+            var obs = factory.call(feature);
+            return obs != null && obs.getValue() != null
+                    && obs.getValue().toString().toLowerCase().contains(query);
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    /** Agrega la columna "Acciones" con botones Editar / Eliminar. */
+    private static <T> void addActionsColumn(TableView<T> table,
+                                             Consumer<T> onEdit,
+                                             Consumer<T> onDelete) {
         TableColumn<T, Void> actionsCol = new TableColumn<>("Acciones");
-        actionsCol.setMinWidth(150);
-        actionsCol.setCellFactory(col -> new TableCell<T, Void>() {
+        actionsCol.setMinWidth(170);
+        actionsCol.setPrefWidth(180);
+        actionsCol.setSortable(false);
+        actionsCol.setCellFactory(col -> new TableCell<>() {
             private final HBox container = new HBox(8);
             {
                 container.setAlignment(Pos.CENTER_LEFT);
@@ -163,67 +210,49 @@ public final class PageFactory {
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || getTableRow() == null) {
+                if (empty || getTableRow() == null || getIndex() >= getTableView().getItems().size()) {
                     setGraphic(null);
-                } else {
-                    container.getChildren().clear();
-                    T data = getTableView().getItems().get(getIndex());
-
-                    if (onEdit != null) {
-                        Button editBtn = new Button("Editar");
-                        editBtn.getStyleClass().addAll("btn", "btn-small", "btn-info");
-                        editBtn.setOnAction(e -> onEdit.accept(data));
-                        container.getChildren().add(editBtn);
-                    }
-
-                    if (onDelete != null) {
-                        Button deleteBtn = new Button("Eliminar");
-                        deleteBtn.getStyleClass().addAll("btn", "btn-small", "btn-danger");
-                        deleteBtn.setOnAction(e -> {
-                            // Confirmar eliminacion
-                            if (confirmDelete()) {
-                                onDelete.accept(data);
-                                // Refrescar tabla
-                                try {
-                                    java.util.List<T> fresh = dataSupplier.get();
-                                    getTableView().setItems(FXCollections.observableArrayList(fresh));
-                                } catch (Exception ex) {
-                                    System.err.println("PageFactory: delete refresh failed -> " + ex.getMessage());
-                                }
-                            }
-                        });
-                        container.getChildren().add(deleteBtn);
-                    }
-
-                    setGraphic(container);
+                    return;
                 }
+                container.getChildren().clear();
+                T data = getTableView().getItems().get(getIndex());
+
+                if (onEdit != null) {
+                    Button editBtn = new Button("Editar");
+                    editBtn.getStyleClass().addAll("btn", "btn-small", "btn-info");
+                    editBtn.setOnAction(e -> onEdit.accept(data));
+                    container.getChildren().add(editBtn);
+                }
+                if (onDelete != null) {
+                    Button delBtn = new Button("Eliminar");
+                    delBtn.getStyleClass().addAll("btn", "btn-small", "btn-danger");
+                    delBtn.setOnAction(e -> onDelete.accept(data));
+                    container.getChildren().add(delBtn);
+                }
+                setGraphic(container);
             }
         });
-
         table.getColumns().add(actionsCol);
     }
 
-    private static boolean confirmDelete() {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle("Confirmar eliminación");
-        alert.setHeaderText("¿Estás seguro?");
-        alert.setContentText("Este registro será eliminado permanentemente.");
-        java.util.Optional<ButtonType> result = alert.showAndWait();
-        return result.isPresent() && result.get() == ButtonType.OK;
-    }
-
-    /** Crea una columna sencilla de tabla con extractor de valor. */
+    /** Crea una columna sencilla con extractor de texto. */
     public static <T> TableColumn<T, String> col(String header, Function<T, String> extractor) {
         TableColumn<T, String> c = new TableColumn<>(header);
-        c.setCellValueFactory(data ->
-                new javafx.beans.property.SimpleStringProperty(extractor.apply(data.getValue())));
+        c.setCellValueFactory(data -> {
+            String v;
+            try {
+                v = extractor.apply(data.getValue());
+            } catch (Exception ex) {
+                v = "";
+            }
+            return new javafx.beans.property.SimpleStringProperty(v == null ? "" : v);
+        });
         return c;
     }
 
-    /** Crea una TableView con datos cargados. */
-    public static <T> TableView<T> tableOf(java.util.List<T> data) {
-        ObservableList<T> obs = FXCollections.observableArrayList(data);
-        TableView<T> tv = new TableView<>(obs);
+    /** Crea una TableView con datos iniciales. */
+    public static <T> TableView<T> tableOf(List<T> data) {
+        TableView<T> tv = new TableView<>(FXCollections.observableArrayList(data));
         tv.setPlaceholder(new Label("Sin registros para mostrar"));
         return tv;
     }

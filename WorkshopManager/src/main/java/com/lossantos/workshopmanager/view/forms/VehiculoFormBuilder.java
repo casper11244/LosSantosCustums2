@@ -4,151 +4,51 @@ import com.lossantos.workshopmanager.config.ApiResource;
 import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.view.components.FormDialog;
-import javafx.geometry.Insets;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.Spinner;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
- * Constructor de formularios para la entidad Vehiculo.
+ * Formularios CRUD para Vehiculo -> /api/vehiculo
+ *
+ * POST/PATCH requieren: idCliente, idVersion, placas, anio, color, kilometraje.
  */
 public final class VehiculoFormBuilder {
 
     private VehiculoFormBuilder() { }
 
     public static void showNewVehiculoDialog() {
-        VBox formContent = buildVehiculoForm(null);
-
-        FormDialog dialog = new FormDialog("Crear nuevo vehículo", formContent, () -> {
-            Map<String, Object> data = collectVehiculoData(formContent);
-
-            try {
-                Models.Vehiculo result = ApiService.create(
-                        ApiResource.VEHICULOS,
-                        data,
-                        Models.Vehiculo.class
-                );
-                if (result != null) {
-                    showSuccess("Vehículo creado exitosamente (#" + result.idVehiculo() + ")");
-                    com.lossantos.workshopmanager.util.ApiEventBus.getInstance().notifyChange();
-                } else {
-                    showError("Error al crear el vehículo");
-                }
-            } catch (Exception ex) {
-                showError("Error: " + ex.getMessage());
-            }
-        });
-
-        dialog.show();
+        FormBuilder fb = form(null);
+        new FormDialog("Registrar nuevo vehiculo", fb.getNode(),
+                () -> FormHelper.submit(fb,
+                        () -> ApiService.create(ApiResource.VEHICULOS, fb.collect()),
+                        "Vehiculo registrado correctamente.")
+        ).show();
     }
 
-    public static void showEditVehiculoDialog(Models.Vehiculo vehiculo) {
-        VBox formContent = buildVehiculoForm(vehiculo);
-
-        FormDialog dialog = new FormDialog("Editar vehículo: " + vehiculo.placas(), formContent, () -> {
-            Map<String, Object> data = collectVehiculoData(formContent);
-
-            try {
-                Models.Vehiculo result = ApiService.update(
-                        ApiResource.VEHICULOS,
-                        vehiculo.idVehiculo(),
-                        data,
-                        Models.Vehiculo.class
-                );
-                if (result != null) {
-                    showSuccess("Vehículo actualizado exitosamente");
-                    com.lossantos.workshopmanager.util.ApiEventBus.getInstance().notifyChange();
-                } else {
-                    showError("Error al actualizar el vehículo");
-                }
-            } catch (Exception ex) {
-                showError("Error: " + ex.getMessage());
-            }
-        });
-
-        dialog.show();
+    public static void showEditVehiculoDialog(Models.Vehiculo v) {
+        FormBuilder fb = form(v);
+        new FormDialog("Editar vehiculo: " + v.placas(), fb.getNode(),
+                () -> FormHelper.submit(fb,
+                        () -> ApiService.update(ApiResource.VEHICULOS, v.idVehiculo(), fb.collect()),
+                        "Vehiculo actualizado correctamente.")
+        ).show();
     }
 
-    private static VBox buildVehiculoForm(Models.Vehiculo vehiculo) {
-        VBox form = new VBox(16);
-        form.setPadding(new Insets(12));
-
-        Spinner<Integer> idCliente = new Spinner<>(1, 9999, 1);
-        idCliente.getStyleClass().add("form-input");
-        if (vehiculo != null) idCliente.getValueFactory().setValue(vehiculo.idCliente());
-
-        TextField placas = new TextField();
-        placas.setPromptText("Ej: ABC-1234");
-        placas.getStyleClass().add("form-input");
-        if (vehiculo != null) placas.setText(vehiculo.placas());
-
-        Spinner<Integer> anio = new Spinner<>(1900, 2100, 2024);
-        anio.getStyleClass().add("form-input");
-        if (vehiculo != null) anio.getValueFactory().setValue(vehiculo.anio());
-
-        TextField color = new TextField();
-        color.setPromptText("Ej: Rojo");
-        color.getStyleClass().add("form-input");
-        if (vehiculo != null) color.setText(vehiculo.color());
-
-        Spinner<Integer> kilometraje = new Spinner<>(0, 999999, 0);
-        kilometraje.getStyleClass().add("form-input");
-        if (vehiculo != null) kilometraje.getValueFactory().setValue(vehiculo.kilometraje());
-
-        form.setUserData(new Object[]{idCliente, placas, anio, color, kilometraje});
-
-        addFieldLabel(form, "ID Cliente:", idCliente);
-        addFieldLabel(form, "Placas:", placas);
-        addFieldLabel(form, "Año:", anio);
-        addFieldLabel(form, "Color:", color);
-        addFieldLabel(form, "Kilometraje:", kilometraje);
-
-        return form;
+    public static void deleteVehiculo(Models.Vehiculo v) {
+        FormHelper.delete("el vehiculo con placas " + v.placas(),
+                () -> ApiService.delete(ApiResource.VEHICULOS, v.idVehiculo()));
     }
 
-    private static void addFieldLabel(VBox form, String label, javafx.scene.layout.Region field) {
-        javafx.scene.control.Label lbl = new javafx.scene.control.Label(label);
-        lbl.getStyleClass().add("form-label");
-        form.getChildren().addAll(lbl, field);
-    }
-
-    private static Map<String, Object> collectVehiculoData(VBox form) {
-        Object[] fields = (Object[]) form.getUserData();
-        Spinner<Integer> idCliente = (Spinner<Integer>) fields[0];
-        TextField placas = (TextField) fields[1];
-        Spinner<Integer> anio = (Spinner<Integer>) fields[2];
-        TextField color = (TextField) fields[3];
-        Spinner<Integer> kilometraje = (Spinner<Integer>) fields[4];
-
-        Map<String, Object> data = new HashMap<>();
-        data.put("idCliente", idCliente.getValue());
-        data.put("placas", placas.getText());
-        data.put("anio", anio.getValue());
-        data.put("color", color.getText());
-        data.put("kilometraje", kilometraje.getValue());
-
-        return data;
-    }
-
-    private static void showSuccess(String message) {
-        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
-        alert.setTitle("Éxito");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
-
-    private static void showError(String message) {
-        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
-        alert.setTitle("Error");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+    private static FormBuilder form(Models.Vehiculo v) {
+        FormBuilder fb = new FormBuilder();
+        fb.integer("idCliente", "ID Cliente",
+                v == null ? null : v.idCliente(), "Ej: 1").required();
+        fb.integer("idVersion", "ID Version del modelo",
+                v == null ? null : v.idVersion(), "Ej: 3").required();
+        fb.text("placas", "Placas", v == null ? null : v.placas(), "Ej: ABC1234").required();
+        fb.integer("anio", "Anio",
+                v == null ? 2024 : v.anio(), "Ej: 2023").required();
+        fb.text("color", "Color", v == null ? null : v.color(), "Ej: Rojo").required();
+        fb.integer("kilometraje", "Kilometraje",
+                v == null ? 0 : v.kilometraje(), "Ej: 15000").required();
+        return fb;
     }
 }
-
-

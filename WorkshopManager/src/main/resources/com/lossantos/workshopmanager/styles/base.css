@@ -638,3 +638,104 @@
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
+
+/* ============================================================
+   FORMULARIOS  (dialogos de crear / editar)
+   ============================================================ */
+.form-dialog {
+    -fx-background-color: -c-bg;
+}
+.form-title {
+    -fx-fill: -c-text;
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+.form-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+.form-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+.form-label {
+    -fx-text-fill: -c-text-dim;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+}
+.form-input {
+    -fx-background-color: -c-input;
+    -fx-text-fill: -c-text;
+    -fx-prompt-text-fill: -c-text-muted;
+    -fx-background-radius: 9;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+    -fx-padding: 9 12 9 12;
+    -fx-font-size: 13px;
+}
+.form-input:focused {
+    -fx-border-color: -c-accent;
+}
+/* TextArea interior */
+.form-input .content {
+    -fx-background-color: -c-input;
+    -fx-background-radius: 9;
+}
+.form-input .scroll-pane,
+.form-input .scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+/* ComboBox */
+.form-input.combo-box .list-cell {
+    -fx-text-fill: -c-text;
+    -fx-background-color: -c-input;
+}
+.form-input.combo-box .arrow,
+.form-input .arrow-button {
+    -fx-background-color: transparent;
+}
+.form-input.combo-box-popup .list-view {
+    -fx-background-color: -c-card;
+    -fx-border-color: -c-border;
+}
+/* DatePicker */
+.form-input.date-picker .arrow-button {
+    -fx-background-color: -c-accent-soft;
+    -fx-background-radius: 0 9 9 0;
+}
+.form-checkbox {
+    -fx-text-fill: -c-text;
+    -fx-font-size: 13px;
+}
+.form-checkbox .box {
+    -fx-background-color: -c-input;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+}
+.form-checkbox:selected .mark {
+    -fx-background-color: white;
+}
+.form-checkbox:selected .box {
+    -fx-background-color: -c-accent;
+    -fx-border-color: -c-accent;
+}
+
+/* ---- Botones extra para formularios y tablas ---- */
+.btn-small {
+    -fx-padding: 5 12 5 12;
+    -fx-font-size: 12px;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+}
+.btn-info {
+    -fx-background-color: -c-accent-soft;
+    -fx-text-fill: -c-accent;
+    -fx-border-color: -c-accent;
+    -fx-border-width: 1;
+}
+.btn-info:hover {
+    -fx-background-color: -c-accent;
+    -fx-text-fill: white;
+}
