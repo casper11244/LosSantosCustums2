@@ -1,8 +1,11 @@
 package com.lossantos.workshopmanager.service;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.lossantos.workshopmanager.config.ApiConfig;
 import com.lossantos.workshopmanager.config.ApiResource;
@@ -34,9 +37,21 @@ public final class ApiService {
             .connectTimeout(Duration.ofSeconds(5))
             .build();
 
-    private static final ObjectMapper MAPPER = new ObjectMapper()
-            .registerModule(new JavaTimeModule())
-            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private static final ObjectMapper MAPPER;
+
+    static {
+        MAPPER = new ObjectMapper()
+                .registerModule(new JavaTimeModule())
+                .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                .configure(DeserializationFeature.ACCEPT_EMPTY_STRING_AS_NULL_OBJECT, true)
+                .configure(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE, true);
+
+        // Registrar deserializador personalizado para Vehiculo
+        SimpleModule module = new SimpleModule();
+        module.addDeserializer(Models.Vehiculo.class, new VehiculoDeserializer());
+        MAPPER.registerModule(module);
+    }
 
     private ApiService() { }
 
