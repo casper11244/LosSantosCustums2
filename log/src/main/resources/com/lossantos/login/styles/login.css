@@ -1,0 +1,536 @@
+/* ============================================================
+   Los Santos Customs - login.css
+   Interfaz de inicio de sesion del personal.
+
+   PUNTO MEDIO entre el login vistoso y la interfaz de trabajadores:
+   - Fondo NEGRO real (degradado sutil hacia un violeta muy oscuro).
+   - Tarjetas, bordes y acento HEREDADOS de la interfaz de trabajadores
+     (tema Nocturno), para que el login se sienta la antesala de esa
+     app y no una aplicacion distinta.
+   - Efectos presentes pero SOBRIOS: borde fino, halo tenue.
+
+   El acento (-a-c1..-a-c4) lo inyecta LoginView segun la paleta.
+   ============================================================ */
+
+.root {
+    -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+
+    -c-bg:            #000000;
+    -c-bg-2:          #0a0612;
+    -c-topbar:        #0b0813;
+
+    -c-card:          #1c1630;
+    -c-card-2:        #15101f;
+    -c-input:         #221b38;
+    -c-chip-bg:       #221b38;
+    -c-row-hover:     #2a2247;
+
+    -c-glass:         rgba(28,22,48,0.78);
+    -c-glass-input:   rgba(34,27,56,0.92);
+    -c-glass-border:  #2e2647;
+
+    -c-border:        #2e2647;
+    -c-border-soft:   #251f3c;
+    -c-border-strong: #3a3158;
+
+    -c-text:          #f1edff;
+    -c-text-dim:      #c9c2e0;
+    -c-text-muted:    #8a82a8;
+
+    -c-success:       #34d399;
+    -c-danger:        #f87171;
+
+    -a-c1: #8a5cf6;
+    -a-c2: #6d28d9;
+    -a-c3: #a855f7;
+    -a-c4: #c4b5fd;
+
+    -fx-background-color: -c-bg;
+}
+
+.login-root {
+    -fx-background-color: -c-bg;
+}
+
+/* ---------- SCROLLBARS ---------- */
+.scroll-bar:vertical, .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+.scroll-bar .thumb {
+    -fx-background-color: -c-border-strong;
+    -fx-background-radius: 8;
+}
+.scroll-bar .thumb:hover {
+    -fx-background-color: -a-c1;
+}
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button,
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+/* ============================================================
+   BARRA SUPERIOR
+   ============================================================ */
+.login-topbar {
+    -fx-padding: 16 26 16 26;
+    -fx-background-color: -c-topbar;
+    -fx-border-color: transparent transparent -c-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.login-brand {
+    -fx-text-fill: -c-text;
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+.login-brand-accent {
+    -fx-text-fill: -a-c1;
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+.login-topbar-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: -c-text-dim;
+    -fx-font-size: 13px;
+    -fx-cursor: hand;
+    -fx-padding: 8 12 8 12;
+    -fx-background-radius: 10;
+}
+.login-topbar-btn:hover {
+    -fx-background-color: -c-chip-bg;
+    -fx-text-fill: -c-text;
+}
+.login-topbar-btn .ico {
+    -fx-fill: -c-text-muted;
+    -fx-scale-x: 0.62;
+    -fx-scale-y: 0.62;
+}
+.login-topbar-btn:hover .ico {
+    -fx-fill: -c-text;
+}
+
+.server-status-chip {
+    -fx-background-color: -c-chip-bg;
+    -fx-background-radius: 20;
+    -fx-padding: 6 14 6 12;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 20;
+    -fx-border-width: 1;
+}
+.server-status-chip .dot {
+    -fx-min-width: 9; -fx-min-height: 9;
+    -fx-max-width: 9; -fx-max-height: 9;
+    -fx-background-radius: 5;
+}
+.server-status-chip .txt {
+    -fx-text-fill: -c-text-dim;
+    -fx-font-size: 12px;
+}
+
+/* ============================================================
+   ENCABEZADO
+   ============================================================ */
+.login-eyebrow {
+    -fx-text-fill: -a-c1;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.login-title {
+    -fx-fill: -c-text;
+    -fx-font-size: 38px;
+    -fx-font-weight: bold;
+}
+.login-title-accent {
+    -fx-font-size: 38px;
+    -fx-font-weight: bold;
+}
+.login-subtitle {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 14px;
+}
+
+/* ============================================================
+   TARJETA DE CRISTAL
+   ============================================================ */
+.glass-card {
+    -fx-background-color: -c-glass;
+    -fx-background-radius: 16;
+    -fx-padding: 30 34 26 34;
+}
+
+.login-field-label {
+    -fx-text-fill: -c-text-dim;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+}
+
+.login-input {
+    -fx-background-color: -c-glass-input;
+    -fx-background-radius: 9;
+    -fx-text-fill: -c-text;
+    -fx-prompt-text-fill: -c-text-muted;
+    -fx-font-size: 13.5px;
+    -fx-padding: 11 14 11 14;
+    -fx-border-color: -c-glass-border;
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+    -fx-highlight-fill: -a-c2;
+    -fx-highlight-text-fill: white;
+}
+.login-input:focused {
+    -fx-border-color: -a-c1;
+}
+
+.pass-wrap {
+    -fx-background-color: -c-glass-input;
+    -fx-background-radius: 9;
+    -fx-border-color: -c-glass-border;
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+}
+.pass-wrap-focused {
+    -fx-border-color: -a-c1;
+}
+.pass-field {
+    -fx-background-color: transparent;
+    -fx-text-fill: -c-text;
+    -fx-prompt-text-fill: -c-text-muted;
+    -fx-font-size: 13.5px;
+    -fx-padding: 11 6 11 14;
+    -fx-highlight-fill: -a-c2;
+    -fx-highlight-text-fill: white;
+}
+.eye-btn {
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-padding: 8 12 8 8;
+}
+.eye-btn .ico {
+    -fx-fill: -c-text-muted;
+    -fx-scale-x: 0.66;
+    -fx-scale-y: 0.66;
+}
+.eye-btn:hover .ico {
+    -fx-fill: -a-c1;
+}
+
+.login-submit {
+    -fx-background-radius: 10;
+    -fx-padding: 13 20 13 20;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+    -fx-cursor: hand;
+    -fx-background-color: linear-gradient(to bottom right, -a-c1, -a-c2);
+}
+.login-submit:hover {
+    -fx-background-color: linear-gradient(to bottom right, -a-c2, -a-c1);
+}
+.login-submit:disabled {
+    -fx-opacity: 0.6;
+}
+.login-submit .label {
+    -fx-text-fill: white;
+}
+.login-submit .ico {
+    -fx-fill: white;
+    -fx-scale-x: 0.62;
+    -fx-scale-y: 0.62;
+}
+
+.login-footnote {
+    -fx-fill: -c-text-muted;
+    -fx-font-size: 12.5px;
+}
+.login-link {
+    -fx-text-fill: -a-c1;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.login-link:hover {
+    -fx-underline: true;
+}
+
+.login-status {
+    -fx-font-size: 12.5px;
+    -fx-padding: 9 13 9 13;
+    -fx-background-radius: 9;
+}
+.login-status-error {
+    -fx-text-fill: #fecaca;
+    -fx-background-color: rgba(248,113,113,0.14);
+    -fx-border-color: rgba(248,113,113,0.34);
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+}
+.login-status-ok {
+    -fx-text-fill: #bbf7d0;
+    -fx-background-color: rgba(52,211,153,0.14);
+    -fx-border-color: rgba(52,211,153,0.34);
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+}
+.login-status-info {
+    -fx-text-fill: -c-text-dim;
+    -fx-background-color: -c-glass-input;
+    -fx-border-color: -c-glass-border;
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+}
+
+.spinner-arc {
+    -fx-stroke: white;
+    -fx-fill: transparent;
+    -fx-stroke-width: 2.6;
+    -fx-stroke-line-cap: round;
+}
+
+/* ============================================================
+   PANTALLA DE BIENVENIDA
+   ============================================================ */
+.welcome-root {
+    -fx-background-color: -c-bg;
+}
+.welcome-badge {
+    -fx-background-radius: 18;
+    -fx-min-width: 96; -fx-min-height: 96;
+    -fx-max-width: 96; -fx-max-height: 96;
+}
+.welcome-badge .ico {
+    -fx-fill: white;
+    -fx-scale-x: 1.5;
+    -fx-scale-y: 1.5;
+}
+.welcome-eyebrow {
+    -fx-text-fill: -a-c1;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.welcome-title {
+    -fx-fill: -c-text;
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+.welcome-role {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+.welcome-sub {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 13.5px;
+}
+.welcome-detail-key {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 12.5px;
+}
+.welcome-detail-val {
+    -fx-text-fill: -c-text;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+}
+.welcome-card {
+    -fx-background-color: -c-card;
+    -fx-background-radius: 16;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 22 26 22 26;
+}
+.welcome-divider {
+    -fx-background-color: -c-border-soft;
+    -fx-pref-height: 1;
+}
+.welcome-btn {
+    -fx-background-color: -c-chip-bg;
+    -fx-text-fill: -c-text-dim;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-padding: 11 22 11 22;
+    -fx-cursor: hand;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+}
+.welcome-btn:hover {
+    -fx-background-color: -c-row-hover;
+    -fx-text-fill: -c-text;
+}
+
+/* ============================================================
+   PANEL DE AJUSTES
+   ============================================================ */
+.settings-scrim {
+    -fx-background-color: rgba(0,0,0,0.66);
+}
+.settings-panel {
+    -fx-background-color: -c-card-2;
+    -fx-border-color: -c-border transparent transparent transparent;
+    -fx-border-width: 0 0 0 1;
+}
+.settings-panel-header {
+    -fx-padding: 20 22 16 22;
+    -fx-background-color: -c-topbar;
+    -fx-border-color: transparent transparent -c-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.settings-panel-title {
+    -fx-text-fill: -c-text;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+}
+.settings-panel-sub {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 12px;
+}
+.settings-close {
+    -fx-background-color: -c-chip-bg;
+    -fx-background-radius: 10;
+    -fx-min-width: 34; -fx-min-height: 34;
+    -fx-cursor: hand;
+}
+.settings-close:hover {
+    -fx-background-color: -c-row-hover;
+}
+.settings-close .ico {
+    -fx-fill: -c-text-dim;
+    -fx-scale-x: 0.6;
+    -fx-scale-y: 0.6;
+}
+.settings-group {
+    -fx-padding: 18 22 6 22;
+}
+.settings-group-title {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+}
+.settings-row-label {
+    -fx-text-fill: -c-text-dim;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.settings-row-hint {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 11px;
+}
+.cfg-field {
+    -fx-background-color: -c-input;
+    -fx-background-radius: 9;
+    -fx-text-fill: -c-text;
+    -fx-prompt-text-fill: -c-text-muted;
+    -fx-font-size: 12.5px;
+    -fx-padding: 9 12 9 12;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+    -fx-highlight-fill: -a-c2;
+    -fx-highlight-text-fill: white;
+}
+.cfg-field:focused {
+    -fx-border-color: -a-c1;
+}
+.cfg-preview {
+    -fx-background-color: -c-input;
+    -fx-background-radius: 9;
+    -fx-text-fill: -a-c1;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 11.5px;
+    -fx-padding: 9 12 9 12;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+}
+.cfg-slider .track {
+    -fx-background-color: -c-input;
+    -fx-background-radius: 4;
+    -fx-pref-height: 6;
+}
+.cfg-slider .thumb {
+    -fx-background-color: -a-c1;
+    -fx-background-radius: 9;
+    -fx-pref-width: 16;
+    -fx-pref-height: 16;
+}
+.cfg-slider:hover .thumb {
+    -fx-background-color: -a-c3;
+}
+.cfg-toggle {
+    -fx-background-color: -c-input;
+    -fx-background-radius: 13;
+    -fx-min-width: 46; -fx-pref-width: 46;
+    -fx-min-height: 26; -fx-pref-height: 26;
+    -fx-cursor: hand;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 13;
+    -fx-border-width: 1;
+}
+.cfg-toggle-on {
+    -fx-background-color: -a-c1;
+    -fx-border-color: -a-c1;
+}
+.cfg-toggle .knob {
+    -fx-background-color: -c-text-muted;
+    -fx-background-radius: 9;
+    -fx-min-width: 18; -fx-min-height: 18;
+    -fx-max-width: 18; -fx-max-height: 18;
+}
+.cfg-toggle-on .knob {
+    -fx-background-color: white;
+}
+.palette-card {
+    -fx-background-color: -c-input;
+    -fx-background-radius: 12;
+    -fx-padding: 11;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 12;
+    -fx-border-width: 2;
+    -fx-cursor: hand;
+}
+.palette-card:hover {
+    -fx-border-color: -c-border-strong;
+}
+.palette-card-active {
+    -fx-border-color: -a-c1;
+    -fx-background-color: -c-row-hover;
+}
+.palette-name {
+    -fx-text-fill: -c-text;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.palette-desc {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 10.5px;
+}
+.cfg-btn {
+    -fx-background-radius: 10;
+    -fx-padding: 10 16 10 16;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.cfg-btn-ghost {
+    -fx-background-color: -c-chip-bg;
+    -fx-text-fill: -c-text-dim;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+}
+.cfg-btn-ghost:hover {
+    -fx-background-color: -c-row-hover;
+    -fx-text-fill: -c-text;
+}
+.cfg-section-divider {
+    -fx-background-color: -c-border;
+    -fx-pref-height: 1;
+}
+.cfg-scroll {
+    -fx-background-color: transparent;
+}
+.cfg-scroll > .viewport {
+    -fx-background-color: transparent;
+}
