@@ -20,12 +20,13 @@ import java.util.Map;
  * Constructor de formularios para el <b>Detalle de Repuesto</b> (refacciones
  * usadas en un servicio).
  *
- * <p>Permite al mecanico registrar que repuestos del inventario aplico a un
- * servicio, en que cantidad y a que precio. Sigue el patron FormBuilder de
- * la guia de arquitectura.</p>
+ * <p>Permite al mecanico registrar, editar o eliminar que repuestos del
+ * inventario aplico a un servicio. El cuerpo JSON enviado a {@code POST/PATCH
+ * /api/detalle-repuesto} sigue la coleccion Postman: {@code idServicio},
+ * {@code idRepuesto}, {@code cantidad} y {@code precioUnitario}.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 2.0.0
  */
 public final class DetalleRepuestoFormBuilder {
 
@@ -44,19 +45,15 @@ public final class DetalleRepuestoFormBuilder {
                 form,
                 () -> {
                     Map<String, Object> data = collectData(form);
-                    Models.DetalleRepuesto result = ApiService.create(
-                            ApiResource.DETALLE_REPUESTO,
-                            data,
-                            Models.DetalleRepuesto.class);
-                    if (result != null) {
-                        Notifier.success("Repuesto registrado.");
-                    } else {
-                        Notifier.info("Modo solo interfaz",
-                                "El repuesto se capturo correctamente. "
-                                + "Se enviara al servidor cuando la API "
-                                + "este conectada.");
+                    try {
+                        ApiService.create(ApiResource.DETALLE_REPUESTO, data);
+                        Notifier.success(
+                                "Repuesto usado registrado correctamente.");
+                        ApiEventBus.getInstance().notifyChange();
+                    } catch (Exception ex) {
+                        Notifier.error("No se pudo registrar el repuesto "
+                                + "usado:\n" + ex.getMessage());
                     }
-                    ApiEventBus.getInstance().notifyChange();
                 });
         dialog.show();
     }
@@ -74,17 +71,44 @@ public final class DetalleRepuestoFormBuilder {
                 form,
                 () -> {
                     Map<String, Object> data = collectData(form);
-                    ApiService.update(
-                            ApiResource.DETALLE_REPUESTO,
-                            detalle.idDetalleRepuesto(),
-                            data,
-                            Models.DetalleRepuesto.class);
-                    Notifier.info("Modo solo interfaz",
-                            "Los cambios se guardaran cuando la API "
-                            + "este conectada.");
-                    ApiEventBus.getInstance().notifyChange();
+                    try {
+                        ApiService.update(ApiResource.DETALLE_REPUESTO,
+                                detalle.idDetalleRepuesto(), data);
+                        Notifier.success(
+                                "Repuesto usado actualizado correctamente.");
+                        ApiEventBus.getInstance().notifyChange();
+                    } catch (Exception ex) {
+                        Notifier.error("No se pudo actualizar el repuesto "
+                                + "usado:\n" + ex.getMessage());
+                    }
                 });
         dialog.show();
+    }
+
+    /**
+     * Elimina un repuesto usado tras confirmar con el usuario.
+     *
+     * @param detalle detalle de repuesto a eliminar
+     */
+    public static void deleteDetalle(Models.DetalleRepuesto detalle) {
+        boolean confirmado = Notifier.confirm(
+                "Eliminar repuesto usado",
+                "¿Seguro que deseas eliminar el repuesto usado #"
+                        + detalle.idDetalleRepuesto() + " (\""
+                        + detalle.repuestoNombre() + "\")?\n"
+                        + "Esta accion no se puede deshacer.");
+        if (!confirmado) {
+            return;
+        }
+        try {
+            ApiService.delete(ApiResource.DETALLE_REPUESTO,
+                    detalle.idDetalleRepuesto());
+            Notifier.success("Repuesto usado eliminado correctamente.");
+            ApiEventBus.getInstance().notifyChange();
+        } catch (Exception ex) {
+            Notifier.error("No se pudo eliminar el repuesto usado:\n"
+                    + ex.getMessage());
+        }
     }
 
     /**
@@ -142,11 +166,6 @@ public final class DetalleRepuestoFormBuilder {
                 detalle != null
                         ? String.valueOf(detalle.precioUnitario()) : null);
 
-        TextField subtotal = FormFields.textField(
-                "Subtotal", "Ej: 1400.00",
-                detalle != null
-                        ? String.valueOf(detalle.subtotal()) : null);
-
         // Precarga de selecciones en modo edicion
         if (detalle != null) {
             servicios.stream()
@@ -162,23 +181,21 @@ public final class DetalleRepuestoFormBuilder {
         }
 
         form.setUserData(new Object[]{
-                servicioCombo, repuestoCombo, cantidad,
-                precioUnitario, subtotal});
+                servicioCombo, repuestoCombo, cantidad, precioUnitario});
 
         FormFields.addField(form, "Servicio asociado:", servicioCombo);
         FormFields.addField(form, "Repuesto del inventario:", repuestoCombo);
         FormFields.addField(form, "Cantidad utilizada:", cantidad);
         FormFields.addField(form, "Precio unitario ($):", precioUnitario);
-        FormFields.addField(form, "Subtotal ($):", subtotal);
 
         return form;
     }
 
     /**
-     * Recopila los datos capturados en el formulario.
+     * Recopila los datos capturados y arma el cuerpo JSON para la API.
      *
      * @param form formulario del cual extraer los datos
-     * @return mapa de datos listo para enviar a la API
+     * @return mapa de datos con los nombres de campo de la API
      */
     @SuppressWarnings("unchecked")
     private static Map<String, Object> collectData(VBox form) {
@@ -189,7 +206,6 @@ public final class DetalleRepuestoFormBuilder {
                 (ComboBox<Models.Repuesto>) fields[1];
         TextField cantidad = (TextField) fields[2];
         TextField precioUnitario = (TextField) fields[3];
-        TextField subtotal = (TextField) fields[4];
 
         Map<String, Object> data = new HashMap<>();
         Models.Servicio servicio =
@@ -202,7 +218,6 @@ public final class DetalleRepuestoFormBuilder {
                 repuesto != null ? repuesto.idRepuesto() : null);
         data.put("cantidad", parseInt(cantidad.getText()));
         data.put("precioUnitario", parseDouble(precioUnitario.getText()));
-        data.put("subtotal", parseDouble(subtotal.getText()));
         return data;
     }
 

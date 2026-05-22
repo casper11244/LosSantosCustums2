@@ -3,9 +3,10 @@
 Interfaz de escritorio (JavaFX) para el **rol Mecánico** del sistema de gestión
 de taller **WorkshopManager** de *Los Santos Customs*.
 
-> **Estado del proyecto:** únicamente **interfaz**. La aplicación funciona con
-> datos simulados (mock). El paquete `service` y `config` ya están preparados
-> para conectarse a la API REST en el futuro sin reescribir las vistas.
+> **Estado del proyecto:** interfaz **conectada a la API REST**. La capa
+> `service` realiza peticiones HTTP reales (GET/POST/PATCH/DELETE) contra la
+> API de Santos Customs. Si el servidor no responde, las lecturas usan datos
+> simulados de respaldo para que la interfaz nunca quede en blanco.
 
 ---
 
@@ -106,25 +107,45 @@ mechanic-app/
 
 ---
 
-## 🔌 Conexión futura con la API
+## 🔌 Conexión con la API
 
-La interfaz **no se conecta** todavía. Toda la lógica de datos pasa por
-`ApiService`, que hoy devuelve los datos de `MockDataProvider`.
+La interfaz **ya se conecta** a la API REST de Santos Customs. Toda la lógica
+de datos pasa por `ApiService`, que ahora ejecuta llamadas HTTP reales a
+través de `ApiHttpClient` (cliente `java.net.http.HttpClient` + Jackson).
 
-Para activar la API real cuando esté disponible:
+Arquitectura de la capa de datos:
 
-1. En `config/ApiConfig.java`, cambiar `USE_MOCK_DATA` a `false`.
-2. Implementar las llamadas HTTP dentro de `ApiService` (los métodos
-   `create`, `update` y `delete` ya están esbozados y documentados).
-3. La conexión (IP:PUERTO), el esquema, el prefijo y las credenciales se
-   configuran desde la pantalla de **Ajustes** y se persisten solos. La URL de
-   cada recurso se construye automáticamente: `http://{IP}:{PUERTO}/api/{recurso}`.
+| Clase            | Responsabilidad |
+|------------------|-----------------|
+| `ApiHttpClient`  | Peticiones HTTP (GET/POST/PATCH/DELETE), Basic Auth, errores |
+| `ApiMapper`      | Traduce el JSON de la API a los `record` del dominio |
+| `ApiService`     | Fachada que consumen las vistas (lectura + escritura) |
+| `MockDataProvider` | Datos simulados de respaldo si el servidor no responde |
 
-Las vistas **no requieren cambios**: consumen `ApiService`, no la fuente de datos.
+Operaciones de escritura del rol Mecánico conectadas:
 
-Endpoints previstos para el rol (de la colección Postman):
+- **Servicios** — `PATCH /api/servicio/{id}`: actualiza estado, fecha de
+  entrega y observaciones. El nombre del estado se traduce al campo numérico
+  `idEstadoServicio` consultando `/api/estado-servicio`.
+- **Mano de Obra** — `POST/PATCH/DELETE /api/detalle-servicio`.
+- **Repuestos Usados** — `POST/PATCH/DELETE /api/detalle-repuesto`.
+- **Perfil** — `PATCH /api/mecanico/{id}`: actualiza la disponibilidad.
+
+Configuración desde la pantalla de **Ajustes** (se persiste sola):
+
+1. **Servidor (IP:PUERTO)** — ej. `localhost:8080`. La URL de cada recurso se
+   arma automáticamente: `http://{IP}:{PUERTO}/api/{recurso}`.
+2. **ID del mecánico** — identifica al mecánico de la sesión; filtra "Mis
+   Servicios" y carga el perfil correcto.
+3. **Basic Auth** — usuario y contraseña enviados en cada petición.
+
+Para volver al modo sin servidor (datos simulados), poner
+`USE_MOCK_DATA = true` en `config/ApiConfig.java`.
+
+Endpoints usados por el rol Mecánico:
 `/api/servicio`, `/api/detalle-servicio`, `/api/detalle-repuesto`,
-`/api/repuesto`, `/api/vehiculos`, `/api/cita`, `/api/mecanico`.
+`/api/repuesto`, `/api/vehiculo`, `/api/cita`, `/api/mecanico`,
+`/api/estado-servicio`.
 
 ---
 

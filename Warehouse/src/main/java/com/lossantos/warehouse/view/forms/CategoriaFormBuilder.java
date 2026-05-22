@@ -17,14 +17,12 @@ import java.util.Map;
 /**
  * Constructor de formularios para las <b>Categorias</b> de repuestos.
  *
- * <p>Las categorias son un catalogo simple: solo tienen un nombre. Permite al
- * almacenista dar de alta o renombrar una categoria.</p>
- *
- * <p><b>Nota:</b> mientras la API no este conectada, el guardado solo muestra
- * una confirmacion y notifica al bus de eventos.</p>
+ * <p>Las categorias son un catalogo simple: solo tienen un {@code nombre}.
+ * Permite al almacenista dar de alta, renombrar o eliminar una categoria
+ * contra {@code /api/categoria}.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 2.0.0
  */
 public final class CategoriaFormBuilder {
 
@@ -43,19 +41,14 @@ public final class CategoriaFormBuilder {
                 form,
                 () -> {
                     Map<String, Object> data = collectData(form);
-                    Models.Categoria result = ApiService.create(
-                            ApiResource.CATEGORIA,
-                            data,
-                            Models.Categoria.class);
-                    if (result != null) {
-                        Notifier.success("Categoria registrada.");
-                    } else {
-                        Notifier.info("Modo solo interfaz",
-                                "La categoria se capturo correctamente. "
-                                + "Se enviara al servidor cuando la API "
-                                + "este conectada.");
+                    try {
+                        ApiService.create(ApiResource.CATEGORIA, data);
+                        Notifier.success("Categoria registrada correctamente.");
+                        ApiEventBus.getInstance().notifyChange();
+                    } catch (Exception ex) {
+                        Notifier.error("No se pudo registrar la categoria:\n"
+                                + ex.getMessage());
                     }
-                    ApiEventBus.getInstance().notifyChange();
                 });
         dialog.show();
     }
@@ -73,17 +66,42 @@ public final class CategoriaFormBuilder {
                 form,
                 () -> {
                     Map<String, Object> data = collectData(form);
-                    ApiService.update(
-                            ApiResource.CATEGORIA,
-                            categoria.idCategoria(),
-                            data,
-                            Models.Categoria.class);
-                    Notifier.info("Modo solo interfaz",
-                            "Los cambios se guardaran cuando la API "
-                            + "este conectada.");
-                    ApiEventBus.getInstance().notifyChange();
+                    try {
+                        ApiService.update(ApiResource.CATEGORIA,
+                                categoria.idCategoria(), data);
+                        Notifier.success("Categoria actualizada correctamente.");
+                        ApiEventBus.getInstance().notifyChange();
+                    } catch (Exception ex) {
+                        Notifier.error("No se pudo actualizar la categoria:\n"
+                                + ex.getMessage());
+                    }
                 });
         dialog.show();
+    }
+
+    /**
+     * Elimina una categoria tras confirmar con el usuario.
+     *
+     * @param categoria categoria a eliminar
+     */
+    public static void deleteCategoria(Models.Categoria categoria) {
+        boolean confirmado = Notifier.confirm(
+                "Eliminar categoria",
+                "¿Seguro que deseas eliminar la categoria \""
+                        + categoria.nombre() + "\" (#"
+                        + categoria.idCategoria() + ")?\n"
+                        + "Esta accion no se puede deshacer.");
+        if (!confirmado) {
+            return;
+        }
+        try {
+            ApiService.delete(ApiResource.CATEGORIA, categoria.idCategoria());
+            Notifier.success("Categoria eliminada correctamente.");
+            ApiEventBus.getInstance().notifyChange();
+        } catch (Exception ex) {
+            Notifier.error("No se pudo eliminar la categoria:\n"
+                    + ex.getMessage());
+        }
     }
 
     /**
@@ -108,17 +126,19 @@ public final class CategoriaFormBuilder {
     }
 
     /**
-     * Recopila los datos capturados en el formulario.
+     * Recopila los datos capturados y arma el cuerpo JSON para la API.
      *
      * @param form formulario del cual extraer los datos
-     * @return mapa de datos listo para enviar a la API
+     * @return mapa de datos con los nombres de campo de la API
      */
     private static Map<String, Object> collectData(VBox form) {
         Object[] f = (Object[]) form.getUserData();
         TextField nombre = (TextField) f[0];
 
         Map<String, Object> data = new HashMap<>();
-        data.put("nombre", nombre.getText());
+        String texto = nombre.getText();
+        data.put("nombre",
+                (texto == null || texto.isBlank()) ? null : texto.trim());
         return data;
     }
 }

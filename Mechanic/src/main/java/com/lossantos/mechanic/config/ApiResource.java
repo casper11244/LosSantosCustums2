@@ -36,7 +36,7 @@ public enum ApiResource {
     DETALLE_REPUESTO("detalle-repuesto", "Detalle de Repuesto (refacciones)"),
 
     /** Vehiculos del taller. */
-    VEHICULO        ("vehiculos",        "Vehiculos"),
+    VEHICULO        ("vehiculo",         "Vehiculos"),
 
     /** Citas agendadas. */
     CITA            ("cita",             "Citas"),

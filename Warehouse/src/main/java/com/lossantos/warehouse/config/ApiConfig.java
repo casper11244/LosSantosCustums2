@@ -39,19 +39,23 @@ public final class ApiConfig {
     private static final String KEY_THEME  = "ui.theme";
     private static final String KEY_PREFIX = "api.prefix";
     private static final String KEY_ANIM   = "ui.animations";
+    private static final String KEY_TALLER = "api.taller.id";
 
     // ---- Valores por defecto ----
-    private static final String DEFAULT_HOST   = "192.168.191.15:8080";
+    private static final String DEFAULT_HOST   = "localhost:8080";
     private static final String DEFAULT_SCHEME = "http";
     private static final String DEFAULT_USER   = "admin";
     private static final String DEFAULT_PASS   = "tese2026";
     private static final String DEFAULT_PREFIX = "/api";
 
+    /** Taller por defecto sobre el que opera el rol Almacen. */
+    private static final int DEFAULT_TALLER = 1;
+
     /**
      * Bandera global para alternar entre datos simulados y la API real.
      * Mientras sea {@code true} la app NO realiza peticiones HTTP.
      */
-    public static final boolean USE_MOCK_DATA = true;
+    public static final boolean USE_MOCK_DATA = false;
 
     /** Tiempo de espera de conexion, en segundos. */
     public static final int TIMEOUT_SECONDS = 15;
@@ -177,6 +181,31 @@ public final class ApiConfig {
     }
 
     // =====================================================================
+    //  TALLER (contexto del rol Almacen)
+    // =====================================================================
+
+    /**
+     * Devuelve el identificador del taller sobre el que opera el almacen.
+     *
+     * <p>Cada repuesto, proveedor o movimiento que se da de alta se asocia a
+     * este taller mediante el campo {@code idTaller} del cuerpo JSON.</p>
+     *
+     * @return id del taller (1 por defecto)
+     */
+    public int getTallerId() {
+        return PREFS.getInt(KEY_TALLER, DEFAULT_TALLER);
+    }
+
+    /**
+     * Establece el identificador del taller del almacen.
+     *
+     * @param tallerId nuevo id de taller
+     */
+    public void setTallerId(int tallerId) {
+        PREFS.putInt(KEY_TALLER, tallerId);
+    }
+
+    // =====================================================================
     //  TEMA Y ANIMACIONES
     // =====================================================================
 
@@ -215,6 +244,7 @@ public final class ApiConfig {
         setApiPrefix(DEFAULT_PREFIX);
         setBasicUser(DEFAULT_USER);
         setBasicPassword(DEFAULT_PASS);
+        setTallerId(DEFAULT_TALLER);
         setTheme(AppTheme.NOCTURNO);
         setAnimationsEnabled(true);
         for (ApiResource r : ApiResource.values()) {

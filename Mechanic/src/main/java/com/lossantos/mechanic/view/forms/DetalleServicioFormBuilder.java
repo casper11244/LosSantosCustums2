@@ -9,7 +9,6 @@ import com.lossantos.mechanic.view.components.FormFields;
 import com.lossantos.mechanic.view.components.Notifier;
 import javafx.geometry.Insets;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 
@@ -20,15 +19,15 @@ import java.util.Map;
 /**
  * Constructor de formularios para el <b>Detalle de Servicio</b> (mano de obra).
  *
- * <p>Permite al mecanico registrar el trabajo realizado: concepto, precio por
- * hora, tiempo invertido y el subtotal. Sigue el patron FormBuilder descrito
- * en la guia de arquitectura.</p>
- *
- * <p><b>Nota:</b> mientras la API no este conectada, el guardado solo muestra
- * una confirmacion y notifica al bus de eventos.</p>
+ * <p>Permite al mecanico registrar, editar o eliminar el trabajo realizado en
+ * un servicio. El cuerpo JSON enviado a {@code POST/PATCH
+ * /api/detalle-servicio} sigue la coleccion Postman: {@code idServicio},
+ * {@code concepto}, {@code descripcion}, {@code cantidad} y
+ * {@code precioUnitario}. El campo {@code cantidad} representa el tiempo en
+ * horas de la mano de obra.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 2.0.0
  */
 public final class DetalleServicioFormBuilder {
 
@@ -47,20 +46,15 @@ public final class DetalleServicioFormBuilder {
                 form,
                 () -> {
                     Map<String, Object> data = collectData(form);
-                    Models.DetalleServicio result = ApiService.create(
-                            ApiResource.DETALLE_SERVICIO,
-                            data,
-                            Models.DetalleServicio.class);
-                    // La API aun no esta conectada: result sera null.
-                    if (result != null) {
-                        Notifier.success("Mano de obra registrada.");
-                    } else {
-                        Notifier.info("Modo solo interfaz",
-                                "El registro se capturo correctamente. "
-                                + "Se enviara al servidor cuando la API "
-                                + "este conectada.");
+                    try {
+                        ApiService.create(ApiResource.DETALLE_SERVICIO, data);
+                        Notifier.success(
+                                "Mano de obra registrada correctamente.");
+                        ApiEventBus.getInstance().notifyChange();
+                    } catch (Exception ex) {
+                        Notifier.error("No se pudo registrar la mano de "
+                                + "obra:\n" + ex.getMessage());
                     }
-                    ApiEventBus.getInstance().notifyChange();
                 });
         dialog.show();
     }
@@ -78,17 +72,44 @@ public final class DetalleServicioFormBuilder {
                 form,
                 () -> {
                     Map<String, Object> data = collectData(form);
-                    ApiService.update(
-                            ApiResource.DETALLE_SERVICIO,
-                            detalle.idDetalleServicio(),
-                            data,
-                            Models.DetalleServicio.class);
-                    Notifier.info("Modo solo interfaz",
-                            "Los cambios se guardaran cuando la API "
-                            + "este conectada.");
-                    ApiEventBus.getInstance().notifyChange();
+                    try {
+                        ApiService.update(ApiResource.DETALLE_SERVICIO,
+                                detalle.idDetalleServicio(), data);
+                        Notifier.success(
+                                "Mano de obra actualizada correctamente.");
+                        ApiEventBus.getInstance().notifyChange();
+                    } catch (Exception ex) {
+                        Notifier.error("No se pudo actualizar la mano de "
+                                + "obra:\n" + ex.getMessage());
+                    }
                 });
         dialog.show();
+    }
+
+    /**
+     * Elimina una linea de mano de obra tras confirmar con el usuario.
+     *
+     * @param detalle detalle de servicio a eliminar
+     */
+    public static void deleteDetalle(Models.DetalleServicio detalle) {
+        boolean confirmado = Notifier.confirm(
+                "Eliminar mano de obra",
+                "¿Seguro que deseas eliminar la mano de obra #"
+                        + detalle.idDetalleServicio() + " (\""
+                        + detalle.concepto() + "\")?\n"
+                        + "Esta accion no se puede deshacer.");
+        if (!confirmado) {
+            return;
+        }
+        try {
+            ApiService.delete(ApiResource.DETALLE_SERVICIO,
+                    detalle.idDetalleServicio());
+            Notifier.success("Mano de obra eliminada correctamente.");
+            ApiEventBus.getInstance().notifyChange();
+        } catch (Exception ex) {
+            Notifier.error("No se pudo eliminar la mano de obra:\n"
+                    + ex.getMessage());
+        }
     }
 
     /**
@@ -118,6 +139,10 @@ public final class DetalleServicioFormBuilder {
                 "Concepto", "Ej: Cambio de aceite sintetico",
                 detalle != null ? detalle.concepto() : null);
 
+        TextField descripcion = FormFields.textField(
+                "Descripcion", "Ej: Aceite sintetico 5W-30, mano de obra",
+                null);
+
         TextField precioUnitario = FormFields.textField(
                 "Precio por hora", "Ej: 850.00",
                 detalle != null
@@ -128,30 +153,24 @@ public final class DetalleServicioFormBuilder {
                 detalle != null
                         ? String.valueOf(detalle.tiempoHoras()) : null);
 
-        TextField subtotal = FormFields.textField(
-                "Subtotal", "Ej: 1275.00",
-                detalle != null
-                        ? String.valueOf(detalle.subtotal()) : null);
-
-        // Guarda referencias para recuperarlas al confirmar
         form.setUserData(new Object[]{
-                servicioCombo, concepto, precioUnitario,
-                tiempoHoras, subtotal});
+                servicioCombo, concepto, descripcion,
+                precioUnitario, tiempoHoras});
 
         FormFields.addField(form, "Servicio asociado:", servicioCombo);
         FormFields.addField(form, "Concepto del trabajo:", concepto);
+        FormFields.addField(form, "Descripcion (detalle):", descripcion);
         FormFields.addField(form, "Precio por hora ($):", precioUnitario);
         FormFields.addField(form, "Tiempo invertido (horas):", tiempoHoras);
-        FormFields.addField(form, "Subtotal ($):", subtotal);
 
         return form;
     }
 
     /**
-     * Recopila los datos capturados en el formulario.
+     * Recopila los datos capturados y arma el cuerpo JSON para la API.
      *
      * @param form formulario del cual extraer los datos
-     * @return mapa de datos listo para enviar a la API
+     * @return mapa de datos con los nombres de campo de la API
      */
     @SuppressWarnings("unchecked")
     private static Map<String, Object> collectData(VBox form) {
@@ -159,20 +178,34 @@ public final class DetalleServicioFormBuilder {
         ComboBox<Models.Servicio> servicioCombo =
                 (ComboBox<Models.Servicio>) fields[0];
         TextField concepto = (TextField) fields[1];
-        TextField precioUnitario = (TextField) fields[2];
-        TextField tiempoHoras = (TextField) fields[3];
-        TextField subtotal = (TextField) fields[4];
+        TextField descripcion = (TextField) fields[2];
+        TextField precioUnitario = (TextField) fields[3];
+        TextField tiempoHoras = (TextField) fields[4];
 
         Map<String, Object> data = new HashMap<>();
         Models.Servicio servicio =
                 servicioCombo.getSelectionModel().getSelectedItem();
         data.put("idServicio",
                 servicio != null ? servicio.idServicio() : null);
-        data.put("concepto", concepto.getText());
+        data.put("concepto", emptyToNull(concepto.getText()));
+        data.put("descripcion", emptyToNull(descripcion.getText()));
+        // La API guarda el tiempo de mano de obra en el campo "cantidad"
+        data.put("cantidad", parseDouble(tiempoHoras.getText()));
         data.put("precioUnitario", parseDouble(precioUnitario.getText()));
-        data.put("tiempoHoras", parseDouble(tiempoHoras.getText()));
-        data.put("subtotal", parseDouble(subtotal.getText()));
         return data;
+    }
+
+    /**
+     * Convierte una cadena vacia en {@code null}.
+     *
+     * @param value texto a evaluar
+     * @return {@code null} si esta vacio, el texto recortado en otro caso
+     */
+    private static String emptyToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 
     /**

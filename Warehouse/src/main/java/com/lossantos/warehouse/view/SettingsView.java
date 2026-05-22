@@ -190,6 +190,9 @@ public final class SettingsView {
                 cfg.getScheme(), "http o https");
         TextField prefixField = labeledField(section, "Prefijo de la API",
                 cfg.getApiPrefix(), "Ej. /api");
+        TextField tallerField = labeledField(section,
+                "ID del taller (rol Almacen)",
+                String.valueOf(cfg.getTallerId()), "Ej. 1");
 
         // Vista previa de la URL resultante
         Label previewLbl = new Label(
@@ -214,6 +217,8 @@ public final class SettingsView {
             cfg.setHost(hostField.getText());
             cfg.setScheme(schemeField.getText());
             cfg.setApiPrefix(prefixField.getText());
+            cfg.setTallerId(parseTallerId(tallerField.getText(),
+                    cfg.getTallerId()));
             // Limpia los overrides para forzar el uso de la URL automatica
             for (ApiResource r : ApiResource.values()) {
                 cfg.setEndpointOverride(r.getKey(), null);
@@ -373,6 +378,22 @@ public final class SettingsView {
         field.getStyleClass().add("settings-field");
         parent.getChildren().addAll(lbl, field);
         return field;
+    }
+
+    /**
+     * Convierte el texto del campo de taller en un entero valido.
+     *
+     * @param value        texto capturado
+     * @param porDefecto   valor a usar si el texto no es un numero
+     * @return id de taller valido
+     */
+    private static int parseTallerId(String value, int porDefecto) {
+        try {
+            int id = Integer.parseInt(value.trim());
+            return id > 0 ? id : porDefecto;
+        } catch (NumberFormatException | NullPointerException ex) {
+            return porDefecto;
+        }
     }
 
     /**

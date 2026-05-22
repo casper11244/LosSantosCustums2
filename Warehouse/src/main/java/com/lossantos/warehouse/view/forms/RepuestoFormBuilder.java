@@ -1,5 +1,6 @@
 package com.lossantos.warehouse.view.forms;
 
+import com.lossantos.warehouse.config.ApiConfig;
 import com.lossantos.warehouse.config.ApiResource;
 import com.lossantos.warehouse.model.Models;
 import com.lossantos.warehouse.service.ApiService;
@@ -19,15 +20,14 @@ import java.util.Map;
 /**
  * Constructor de formularios para los <b>Repuestos</b> del inventario.
  *
- * <p>Permite al almacenista dar de alta o editar una refaccion: nombre,
- * marca, precio, stock, codigo de fabricante, proveedor, categoria y stock
- * minimo. Sigue el patron FormBuilder de la guia de arquitectura.</p>
- *
- * <p><b>Nota:</b> mientras la API no este conectada, el guardado solo muestra
- * una confirmacion y notifica al bus de eventos.</p>
+ * <p>Permite al almacenista dar de alta, editar o eliminar una refaccion.
+ * El cuerpo JSON enviado a {@code POST/PATCH /api/repuesto} sigue la
+ * coleccion Postman: {@code nombre}, {@code marca}, {@code precioUnitario},
+ * {@code stock}, {@code codigoFabricante}, {@code idProveedor},
+ * {@code minStock}, {@code idTaller} (y {@code idCategoria}).</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 2.0.0
  */
 public final class RepuestoFormBuilder {
 
@@ -46,19 +46,14 @@ public final class RepuestoFormBuilder {
                 form,
                 () -> {
                     Map<String, Object> data = collectData(form);
-                    Models.Repuesto result = ApiService.create(
-                            ApiResource.REPUESTO,
-                            data,
-                            Models.Repuesto.class);
-                    if (result != null) {
-                        Notifier.success("Repuesto registrado.");
-                    } else {
-                        Notifier.info("Modo solo interfaz",
-                                "El repuesto se capturo correctamente. "
-                                + "Se enviara al servidor cuando la API "
-                                + "este conectada.");
+                    try {
+                        ApiService.create(ApiResource.REPUESTO, data);
+                        Notifier.success("Repuesto registrado correctamente.");
+                        ApiEventBus.getInstance().notifyChange();
+                    } catch (Exception ex) {
+                        Notifier.error("No se pudo registrar el repuesto:\n"
+                                + ex.getMessage());
                     }
-                    ApiEventBus.getInstance().notifyChange();
                 });
         dialog.show();
     }
@@ -76,17 +71,42 @@ public final class RepuestoFormBuilder {
                 form,
                 () -> {
                     Map<String, Object> data = collectData(form);
-                    ApiService.update(
-                            ApiResource.REPUESTO,
-                            repuesto.idRepuesto(),
-                            data,
-                            Models.Repuesto.class);
-                    Notifier.info("Modo solo interfaz",
-                            "Los cambios se guardaran cuando la API "
-                            + "este conectada.");
-                    ApiEventBus.getInstance().notifyChange();
+                    try {
+                        ApiService.update(ApiResource.REPUESTO,
+                                repuesto.idRepuesto(), data);
+                        Notifier.success("Repuesto actualizado correctamente.");
+                        ApiEventBus.getInstance().notifyChange();
+                    } catch (Exception ex) {
+                        Notifier.error("No se pudo actualizar el repuesto:\n"
+                                + ex.getMessage());
+                    }
                 });
         dialog.show();
+    }
+
+    /**
+     * Elimina un repuesto tras confirmar con el usuario.
+     *
+     * @param repuesto repuesto a eliminar
+     */
+    public static void deleteRepuesto(Models.Repuesto repuesto) {
+        boolean confirmado = Notifier.confirm(
+                "Eliminar repuesto",
+                "¿Seguro que deseas eliminar el repuesto \""
+                        + repuesto.nombre() + "\" (#"
+                        + repuesto.idRepuesto() + ")?\n"
+                        + "Esta accion no se puede deshacer.");
+        if (!confirmado) {
+            return;
+        }
+        try {
+            ApiService.delete(ApiResource.REPUESTO, repuesto.idRepuesto());
+            Notifier.success("Repuesto eliminado correctamente.");
+            ApiEventBus.getInstance().notifyChange();
+        } catch (Exception ex) {
+            Notifier.error("No se pudo eliminar el repuesto:\n"
+                    + ex.getMessage());
+        }
     }
 
     /**
@@ -146,7 +166,8 @@ public final class RepuestoFormBuilder {
         categoriaCombo.setConverter(categoriaConverter());
         if (repuesto != null) {
             categorias.stream()
-                    .filter(c -> c.nombre().equals(repuesto.categoriaNombre()))
+                    .filter(c -> c.idCategoria() == repuesto.idCategoria()
+                            || c.nombre().equals(repuesto.categoriaNombre()))
                     .findFirst()
                     .ifPresent(c ->
                             categoriaCombo.getSelectionModel().select(c));
@@ -169,10 +190,10 @@ public final class RepuestoFormBuilder {
     }
 
     /**
-     * Recopila los datos capturados en el formulario.
+     * Recopila los datos capturados y arma el cuerpo JSON para la API.
      *
      * @param form formulario del cual extraer los datos
-     * @return mapa de datos listo para enviar a la API
+     * @return mapa de datos con los nombres de campo de la API
      */
     @SuppressWarnings("unchecked")
     private static Map<String, Object> collectData(VBox form) {
@@ -189,11 +210,11 @@ public final class RepuestoFormBuilder {
                 (ComboBox<Models.Categoria>) f[7];
 
         Map<String, Object> data = new HashMap<>();
-        data.put("nombre", nombre.getText());
-        data.put("marca", marca.getText());
+        data.put("nombre", textoONulo(nombre.getText()));
+        data.put("marca", textoONulo(marca.getText()));
         data.put("precioUnitario", parseDouble(precio.getText()));
         data.put("stock", parseInt(stock.getText()));
-        data.put("codigoFabricante", codigo.getText());
+        data.put("codigoFabricante", textoONulo(codigo.getText()));
         data.put("minStock", parseInt(minStock.getText()));
         Models.Proveedor proveedor =
                 proveedorCombo.getSelectionModel().getSelectedItem();
@@ -203,7 +224,22 @@ public final class RepuestoFormBuilder {
                 categoriaCombo.getSelectionModel().getSelectedItem();
         data.put("idCategoria",
                 categoria != null ? categoria.idCategoria() : null);
+        // El rol Almacen siempre opera sobre su propio taller
+        data.put("idTaller", ApiConfig.getInstance().getTallerId());
         return data;
+    }
+
+    /**
+     * Devuelve {@code null} si el texto esta vacio, o el texto recortado.
+     *
+     * @param value texto a evaluar
+     * @return texto limpio o {@code null}
+     */
+    private static String textoONulo(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 
     /**

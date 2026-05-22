@@ -190,6 +190,9 @@ public final class SettingsView {
                 cfg.getScheme(), "http o https");
         TextField prefixField = labeledField(section, "Prefijo de la API",
                 cfg.getApiPrefix(), "Ej. /api");
+        TextField mecanicoField = labeledField(section,
+                "ID del mecanico (sesion)",
+                String.valueOf(cfg.getMecanicoId()), "Ej. 1");
 
         // Vista previa de la URL resultante
         Label previewLbl = new Label(
@@ -201,7 +204,7 @@ public final class SettingsView {
         Runnable updatePreview = () -> preview.setText(
                 schemeField.getText() + "://" + hostField.getText()
                 + prefixField.getText()
-                + "/{servicio|detalle-servicio|vehiculos|repuesto|...}");
+                + "/{servicio|detalle-servicio|vehiculo|repuesto|...}");
         updatePreview.run();
         hostField.textProperty().addListener((o, a, b) -> updatePreview.run());
         schemeField.textProperty().addListener((o, a, b) -> updatePreview.run());
@@ -214,6 +217,8 @@ public final class SettingsView {
             cfg.setHost(hostField.getText());
             cfg.setScheme(schemeField.getText());
             cfg.setApiPrefix(prefixField.getText());
+            cfg.setMecanicoId(parseId(mecanicoField.getText(),
+                    cfg.getMecanicoId()));
             // Limpia los overrides para forzar el uso de la URL automatica
             for (ApiResource r : ApiResource.values()) {
                 cfg.setEndpointOverride(r.getKey(), null);
@@ -373,6 +378,22 @@ public final class SettingsView {
         field.getStyleClass().add("settings-field");
         parent.getChildren().addAll(lbl, field);
         return field;
+    }
+
+    /**
+     * Convierte el texto de un campo de id en un entero valido.
+     *
+     * @param value      texto capturado
+     * @param porDefecto valor a usar si el texto no es un numero valido
+     * @return id valido (mayor que cero)
+     */
+    private static int parseId(String value, int porDefecto) {
+        try {
+            int id = Integer.parseInt(value.trim());
+            return id > 0 ? id : porDefecto;
+        } catch (NumberFormatException | NullPointerException ex) {
+            return porDefecto;
+        }
     }
 
     /**

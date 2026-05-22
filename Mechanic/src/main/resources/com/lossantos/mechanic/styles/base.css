@@ -705,6 +705,18 @@
 .btn-table-action .btn-icon { -fx-fill: -c-accent; }
 .btn-table-action:hover .btn-icon { -fx-fill: white; }
 
+/* Variante roja para el boton "Eliminar" de las tablas */
+.btn-table-danger {
+    -fx-background-color: -c-danger-soft;
+    -fx-text-fill: -c-danger;
+}
+.btn-table-danger:hover {
+    -fx-background-color: -c-danger;
+    -fx-text-fill: white;
+}
+.btn-table-danger .btn-icon { -fx-fill: -c-danger; }
+.btn-table-danger:hover .btn-icon { -fx-fill: white; }
+
 /* ---------- Iconos genericos en botones ---------- */
 .btn-icon-only {
     -fx-background-color: -c-chip-bg;

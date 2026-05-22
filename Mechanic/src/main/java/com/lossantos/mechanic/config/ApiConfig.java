@@ -39,19 +39,23 @@ public final class ApiConfig {
     private static final String KEY_THEME  = "ui.theme";
     private static final String KEY_PREFIX = "api.prefix";
     private static final String KEY_ANIM   = "ui.animations";
+    private static final String KEY_MECANICO = "api.mecanico.id";
 
     // ---- Valores por defecto ----
-    private static final String DEFAULT_HOST   = "192.168.191.15:8080";
+    private static final String DEFAULT_HOST   = "localhost:8080";
     private static final String DEFAULT_SCHEME = "http";
     private static final String DEFAULT_USER   = "admin";
     private static final String DEFAULT_PASS   = "tese2026";
     private static final String DEFAULT_PREFIX = "/api";
 
+    /** Mecanico por defecto que ha iniciado sesion en la interfaz. */
+    private static final int DEFAULT_MECANICO = 1;
+
     /**
      * Bandera global para alternar entre datos simulados y la API real.
      * Mientras sea {@code true} la app NO realiza peticiones HTTP.
      */
-    public static final boolean USE_MOCK_DATA = true;
+    public static final boolean USE_MOCK_DATA = false;
 
     /** Tiempo de espera de conexion, en segundos. */
     public static final int TIMEOUT_SECONDS = 15;
@@ -177,6 +181,32 @@ public final class ApiConfig {
     }
 
     // =====================================================================
+    //  MECANICO (sesion actual)
+    // =====================================================================
+
+    /**
+     * Devuelve el identificador del mecanico que ha iniciado sesion.
+     *
+     * <p>Se usa para filtrar "Mis Servicios" (los servicios cuyo
+     * {@code idMecanico} coincide) y para cargar el perfil correcto desde
+     * {@code /api/mecanico}.</p>
+     *
+     * @return id del mecanico (1 por defecto)
+     */
+    public int getMecanicoId() {
+        return PREFS.getInt(KEY_MECANICO, DEFAULT_MECANICO);
+    }
+
+    /**
+     * Establece el identificador del mecanico de la sesion.
+     *
+     * @param mecanicoId nuevo id de mecanico
+     */
+    public void setMecanicoId(int mecanicoId) {
+        PREFS.putInt(KEY_MECANICO, mecanicoId);
+    }
+
+    // =====================================================================
     //  TEMA Y ANIMACIONES
     // =====================================================================
 
@@ -215,6 +245,7 @@ public final class ApiConfig {
         setApiPrefix(DEFAULT_PREFIX);
         setBasicUser(DEFAULT_USER);
         setBasicPassword(DEFAULT_PASS);
+        setMecanicoId(DEFAULT_MECANICO);
         setTheme(AppTheme.NOCTURNO);
         setAnimationsEnabled(true);
         for (ApiResource r : ApiResource.values()) {

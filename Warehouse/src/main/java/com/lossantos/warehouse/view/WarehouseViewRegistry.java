@@ -8,6 +8,7 @@ import com.lossantos.warehouse.view.forms.CategoriaFormBuilder;
 import com.lossantos.warehouse.view.forms.MovimientoFormBuilder;
 import com.lossantos.warehouse.view.forms.ProveedorFormBuilder;
 import com.lossantos.warehouse.view.forms.RepuestoFormBuilder;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -22,22 +23,12 @@ import java.util.function.Supplier;
  * Router de vistas de la interfaz del Almacen.
  *
  * <p>Mapea un identificador de seccion a la {@code Region} correspondiente.
- * Solo se registran las vistas que el rol Almacen necesita.</p>
- *
- * <p><b>Acceso del almacen:</b></p>
- * <ul>
- *   <li>{@code dashboard} — resumen del estado del inventario.</li>
- *   <li>{@code repuestos} — alta, edicion y consulta de refacciones.</li>
- *   <li>{@code categorias} — catalogo de categorias de repuestos.</li>
- *   <li>{@code movimientos} — registro de entradas y salidas de stock.</li>
- *   <li>{@code historial} — consulta de auditoria de movimientos.</li>
- *   <li>{@code proveedores} — gestion de los proveedores del taller.</li>
- *   <li>{@code perfil} — datos del almacenista.</li>
- *   <li>{@code ajustes} — configuracion de la aplicacion.</li>
- * </ul>
+ * Como jefe de taller / almacenista, el usuario tiene acceso completo de
+ * <b>alta, edicion y eliminacion</b> sobre repuestos, categorias, movimientos
+ * y proveedores. El historial es de solo lectura por ser una auditoria.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 2.0.0
  */
 public final class WarehouseViewRegistry {
 
@@ -66,7 +57,7 @@ public final class WarehouseViewRegistry {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // VISTA: REPUESTOS  (alta / edicion / consulta del inventario)
+    // VISTA: REPUESTOS  (alta / edicion / eliminacion / consulta)
     // ════════════════════════════════════════════════════════════════
     /**
      * Construye la vista del inventario de repuestos.
@@ -91,12 +82,13 @@ public final class WarehouseViewRegistry {
                         r -> String.valueOf(r.stock())),
                 PageFactory.col("Disponibilidad",
                         WarehouseViewRegistry::etiquetaStock),
-                accionColumn("Editar",
-                        RepuestoFormBuilder::showEditDialog));
+                accionesColumn(
+                        RepuestoFormBuilder::showEditDialog,
+                        RepuestoFormBuilder::deleteRepuesto));
 
         return PageFactory.tablePageWithAction(
                 "Repuestos",
-                "Da de alta y administra las refacciones del inventario",
+                "Da de alta, edita y elimina las refacciones del inventario",
                 tabla,
                 ApiService::repuestos,
                 "Registrar repuesto",
@@ -120,12 +112,13 @@ public final class WarehouseViewRegistry {
                 PageFactory.col("Categoria", Models.Categoria::nombre),
                 PageFactory.col("Repuestos en categoria",
                         c -> String.valueOf(c.totalRepuestos())),
-                accionColumn("Editar",
-                        CategoriaFormBuilder::showEditDialog));
+                accionesColumn(
+                        CategoriaFormBuilder::showEditDialog,
+                        CategoriaFormBuilder::deleteCategoria));
 
         return PageFactory.tablePageWithAction(
                 "Categorias",
-                "Organiza los repuestos por tipo o familia",
+                "Organiza, edita y elimina las categorias de repuestos",
                 tabla,
                 ApiService::categorias,
                 "Registrar categoria",
@@ -133,7 +126,7 @@ public final class WarehouseViewRegistry {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // VISTA: MOVIMIENTOS  (registro de entradas y salidas)
+    // VISTA: MOVIMIENTOS  (alta / edicion / eliminacion)
     // ════════════════════════════════════════════════════════════════
     /**
      * Construye la vista de movimientos de inventario.
@@ -153,12 +146,17 @@ public final class WarehouseViewRegistry {
                 PageFactory.col("Cantidad",
                         m -> (m.cantidad() > 0 ? "+" : "")
                                 + m.cantidad()),
+                PageFactory.col("Motivo",
+                        Models.MovimientoInventario::motivo),
                 PageFactory.col("Fecha",
-                        Models.MovimientoInventario::fecha));
+                        Models.MovimientoInventario::fecha),
+                accionesColumn(
+                        MovimientoFormBuilder::showEditDialog,
+                        MovimientoFormBuilder::deleteMovimiento));
 
         return PageFactory.tablePageWithAction(
                 "Movimientos de Inventario",
-                "Registra las entradas y salidas de stock del almacen",
+                "Registra, edita y elimina las entradas y salidas de stock",
                 tabla,
                 ApiService::movimientos,
                 "Registrar movimiento",
@@ -199,7 +197,7 @@ public final class WarehouseViewRegistry {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // VISTA: PROVEEDORES  (gestion de proveedores)
+    // VISTA: PROVEEDORES  (alta / edicion / eliminacion)
     // ════════════════════════════════════════════════════════════════
     /**
      * Construye la vista de gestion de proveedores.
@@ -216,13 +214,13 @@ public final class WarehouseViewRegistry {
                 PageFactory.col("Contacto", Models.Proveedor::contacto),
                 PageFactory.col("Telefono", Models.Proveedor::telefono),
                 PageFactory.col("Correo", Models.Proveedor::correo),
-                PageFactory.col("Direccion", Models.Proveedor::direccion),
-                accionColumn("Editar",
-                        ProveedorFormBuilder::showEditDialog));
+                accionesColumn(
+                        ProveedorFormBuilder::showEditDialog,
+                        ProveedorFormBuilder::deleteProveedor));
 
         return PageFactory.tablePageWithAction(
                 "Proveedores",
-                "Administra los proveedores que surten las refacciones",
+                "Da de alta, edita y elimina los proveedores del taller",
                 tabla,
                 ApiService::proveedores,
                 "Registrar proveedor",
@@ -234,51 +232,67 @@ public final class WarehouseViewRegistry {
     // ════════════════════════════════════════════════════════════════
 
     /**
-     * Crea una columna con un boton de accion por fila.
+     * Crea una columna con dos botones por fila: <b>Editar</b> y
+     * <b>Eliminar</b>.
      *
-     * @param label  texto del boton
-     * @param action accion a ejecutar con el objeto de la fila
-     * @param <T>    tipo de objeto de cada fila
-     * @return columna con botones de accion
+     * @param onEdit   accion al pulsar editar (recibe el objeto de la fila)
+     * @param onDelete accion al pulsar eliminar (recibe el objeto de la fila)
+     * @param <T>      tipo de objeto de cada fila
+     * @return columna con los botones de accion
      */
-    private static <T> TableColumn<T, Void> accionColumn(
-            String label, Consumer<T> action) {
-        TableColumn<T, Void> column = new TableColumn<>("Accion");
+    private static <T> TableColumn<T, Void> accionesColumn(
+            Consumer<T> onEdit, Consumer<T> onDelete) {
+        TableColumn<T, Void> column = new TableColumn<>("Acciones");
         column.setReorderable(false);
         column.setSortable(false);
+        column.setMinWidth(170);
         column.setCellFactory(col -> new TableCell<>() {
-            private final Button button = buildActionButton(label);
+            private final Button editBtn = buildEditButton();
+            private final Button deleteBtn = buildDeleteButton();
+            private final HBox box = new HBox(8, editBtn, deleteBtn);
 
             {
-                button.setOnAction(e -> {
+                box.setAlignment(Pos.CENTER_LEFT);
+                editBtn.setOnAction(e -> {
                     T item = getTableView().getItems().get(getIndex());
-                    action.accept(item);
+                    onEdit.accept(item);
+                });
+                deleteBtn.setOnAction(e -> {
+                    T item = getTableView().getItems().get(getIndex());
+                    onDelete.accept(item);
                 });
             }
 
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty) {
-                    setGraphic(null);
-                } else {
-                    setGraphic(new HBox(button));
-                }
+                setGraphic(empty ? null : box);
             }
         });
         return column;
     }
 
     /**
-     * Construye un boton de accion compacto para una celda de tabla.
+     * Construye un boton de edicion compacto para una celda de tabla.
      *
-     * @param label texto del boton
-     * @return boton estilizado
+     * @return boton "Editar" estilizado
      */
-    private static Button buildActionButton(String label) {
-        Button button = new Button(label);
+    private static Button buildEditButton() {
+        Button button = new Button("Editar");
         button.setGraphic(Icons.edit());
         button.getStyleClass().addAll("btn", "btn-table-action");
+        return button;
+    }
+
+    /**
+     * Construye un boton de eliminacion compacto para una celda de tabla.
+     *
+     * @return boton "Eliminar" estilizado
+     */
+    private static Button buildDeleteButton() {
+        Button button = new Button("Eliminar");
+        button.getStyleClass().addAll("btn", "btn-table-action",
+                "btn-table-danger");
         return button;
     }
 

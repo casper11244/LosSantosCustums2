@@ -8,7 +8,7 @@ package com.lossantos.warehouse.model;
  * nombres de los campos siguen los cuerpos JSON de la coleccion Postman.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 2.0.0
  */
 public final class Models {
 
@@ -31,8 +31,10 @@ public final class Models {
      * @param codigoFabricante codigo del fabricante
      * @param idProveedor      proveedor que surte el repuesto
      * @param proveedorNombre  nombre legible del proveedor
-     * @param categoriaNombre  categoria a la que pertenece
+     * @param idCategoria      categoria a la que pertenece
+     * @param categoriaNombre  nombre legible de la categoria
      * @param minStock         stock minimo antes de alertar
+     * @param idTaller         taller dueno del registro
      */
     public record Repuesto(
             int idRepuesto,
@@ -43,8 +45,10 @@ public final class Models {
             String codigoFabricante,
             int idProveedor,
             String proveedorNombre,
+            int idCategoria,
             String categoriaNombre,
-            int minStock
+            int minStock,
+            int idTaller
     ) { }
 
     // ════════════════════════════════════════════════════════════════
@@ -54,12 +58,12 @@ public final class Models {
     /**
      * Proveedor de refacciones del taller.
      *
-     * @param idProveedor identificador unico del proveedor
-     * @param nombre      razon social o nombre del proveedor
-     * @param contacto    persona de contacto
-     * @param telefono    telefono de contacto
-     * @param correo      correo electronico
-     * @param direccion   direccion legible del proveedor
+     * @param idProveedor   identificador unico del proveedor
+     * @param nombre        razon social o nombre del proveedor
+     * @param contacto      persona de contacto
+     * @param telefono      telefono de contacto
+     * @param correo        correo electronico
+     * @param idTaller      taller dueno del registro
      */
     public record Proveedor(
             int idProveedor,
@@ -67,7 +71,7 @@ public final class Models {
             String contacto,
             String telefono,
             String correo,
-            String direccion
+            int idTaller
     ) { }
 
     // ════════════════════════════════════════════════════════════════
@@ -77,8 +81,8 @@ public final class Models {
     /**
      * Categoria de repuestos (catalogo simple).
      *
-     * @param idCategoria   identificador unico de la categoria
-     * @param nombre        nombre de la categoria
+     * @param idCategoria    identificador unico de la categoria
+     * @param nombre         nombre de la categoria
      * @param totalRepuestos cantidad de repuestos en esta categoria
      */
     public record Categoria(
@@ -99,7 +103,9 @@ public final class Models {
      * @param repuestoNombre nombre legible del repuesto
      * @param cantidad       cantidad movida (positiva entrada, negativa salida)
      * @param tipoMovimiento tipo de movimiento ({@code entrada} o {@code salida})
+     * @param motivo         motivo o descripcion del movimiento
      * @param fecha          fecha del movimiento
+     * @param idTaller       taller dueno del registro
      */
     public record MovimientoInventario(
             int idMovimiento,
@@ -107,7 +113,9 @@ public final class Models {
             String repuestoNombre,
             int cantidad,
             String tipoMovimiento,
-            String fecha
+            String motivo,
+            String fecha,
+            int idTaller
     ) { }
 
     // ════════════════════════════════════════════════════════════════
@@ -117,12 +125,12 @@ public final class Models {
     /**
      * Registro del historial de inventario (auditoria).
      *
-     * @param idHistorial    identificador unico del registro
-     * @param repuestoNombre nombre del repuesto afectado
-     * @param tipoMovimiento tipo de movimiento aplicado
-     * @param cantidad       cantidad movida
+     * @param idHistorial     identificador unico del registro
+     * @param repuestoNombre  nombre del repuesto afectado
+     * @param tipoMovimiento  tipo de movimiento aplicado
+     * @param cantidad        cantidad movida
      * @param stockResultante stock que quedo tras el movimiento
-     * @param fecha          fecha y hora del registro
+     * @param fecha           fecha y hora del registro
      */
     public record HistorialInventario(
             int idHistorial,

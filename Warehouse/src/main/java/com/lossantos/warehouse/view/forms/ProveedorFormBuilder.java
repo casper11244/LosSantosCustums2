@@ -1,5 +1,6 @@
 package com.lossantos.warehouse.view.forms;
 
+import com.lossantos.warehouse.config.ApiConfig;
 import com.lossantos.warehouse.config.ApiResource;
 import com.lossantos.warehouse.model.Models;
 import com.lossantos.warehouse.service.ApiService;
@@ -17,14 +18,13 @@ import java.util.Map;
 /**
  * Constructor de formularios para los <b>Proveedores</b> del taller.
  *
- * <p>Permite al almacenista dar de alta o editar un proveedor de refacciones:
- * nombre, persona de contacto, telefono, correo y direccion.</p>
- *
- * <p><b>Nota:</b> mientras la API no este conectada, el guardado solo muestra
- * una confirmacion y notifica al bus de eventos.</p>
+ * <p>Permite al almacenista dar de alta, editar o eliminar un proveedor de
+ * refacciones. El cuerpo JSON enviado a {@code POST/PATCH /api/proveedor}
+ * sigue la coleccion Postman: {@code nombreEmpresa}, {@code contacto},
+ * {@code telefono}, {@code email} e {@code idTaller}.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 2.0.0
  */
 public final class ProveedorFormBuilder {
 
@@ -43,19 +43,14 @@ public final class ProveedorFormBuilder {
                 form,
                 () -> {
                     Map<String, Object> data = collectData(form);
-                    Models.Proveedor result = ApiService.create(
-                            ApiResource.PROVEEDOR,
-                            data,
-                            Models.Proveedor.class);
-                    if (result != null) {
-                        Notifier.success("Proveedor registrado.");
-                    } else {
-                        Notifier.info("Modo solo interfaz",
-                                "El proveedor se capturo correctamente. "
-                                + "Se enviara al servidor cuando la API "
-                                + "este conectada.");
+                    try {
+                        ApiService.create(ApiResource.PROVEEDOR, data);
+                        Notifier.success("Proveedor registrado correctamente.");
+                        ApiEventBus.getInstance().notifyChange();
+                    } catch (Exception ex) {
+                        Notifier.error("No se pudo registrar el proveedor:\n"
+                                + ex.getMessage());
                     }
-                    ApiEventBus.getInstance().notifyChange();
                 });
         dialog.show();
     }
@@ -73,17 +68,42 @@ public final class ProveedorFormBuilder {
                 form,
                 () -> {
                     Map<String, Object> data = collectData(form);
-                    ApiService.update(
-                            ApiResource.PROVEEDOR,
-                            proveedor.idProveedor(),
-                            data,
-                            Models.Proveedor.class);
-                    Notifier.info("Modo solo interfaz",
-                            "Los cambios se guardaran cuando la API "
-                            + "este conectada.");
-                    ApiEventBus.getInstance().notifyChange();
+                    try {
+                        ApiService.update(ApiResource.PROVEEDOR,
+                                proveedor.idProveedor(), data);
+                        Notifier.success("Proveedor actualizado correctamente.");
+                        ApiEventBus.getInstance().notifyChange();
+                    } catch (Exception ex) {
+                        Notifier.error("No se pudo actualizar el proveedor:\n"
+                                + ex.getMessage());
+                    }
                 });
         dialog.show();
+    }
+
+    /**
+     * Elimina un proveedor tras confirmar con el usuario.
+     *
+     * @param proveedor proveedor a eliminar
+     */
+    public static void deleteProveedor(Models.Proveedor proveedor) {
+        boolean confirmado = Notifier.confirm(
+                "Eliminar proveedor",
+                "¿Seguro que deseas eliminar al proveedor \""
+                        + proveedor.nombre() + "\" (#"
+                        + proveedor.idProveedor() + ")?\n"
+                        + "Esta accion no se puede deshacer.");
+        if (!confirmado) {
+            return;
+        }
+        try {
+            ApiService.delete(ApiResource.PROVEEDOR, proveedor.idProveedor());
+            Notifier.success("Proveedor eliminado correctamente.");
+            ApiEventBus.getInstance().notifyChange();
+        } catch (Exception ex) {
+            Notifier.error("No se pudo eliminar el proveedor:\n"
+                    + ex.getMessage());
+        }
     }
 
     /**
@@ -112,27 +132,22 @@ public final class ProveedorFormBuilder {
                 "Correo", "Ej: ventas@autopartesgarcia.com",
                 proveedor != null ? proveedor.correo() : null);
 
-        TextField direccion = FormFields.textField(
-                "Direccion", "Ej: Av. Insurgentes 1200, CDMX",
-                proveedor != null ? proveedor.direccion() : null);
-
         form.setUserData(new Object[]{
-                nombre, contacto, telefono, correo, direccion});
+                nombre, contacto, telefono, correo});
 
-        FormFields.addField(form, "Nombre del proveedor:", nombre);
+        FormFields.addField(form, "Nombre de la empresa:", nombre);
         FormFields.addField(form, "Persona de contacto:", contacto);
         FormFields.addField(form, "Telefono:", telefono);
         FormFields.addField(form, "Correo electronico:", correo);
-        FormFields.addField(form, "Direccion:", direccion);
 
         return form;
     }
 
     /**
-     * Recopila los datos capturados en el formulario.
+     * Recopila los datos capturados y arma el cuerpo JSON para la API.
      *
      * @param form formulario del cual extraer los datos
-     * @return mapa de datos listo para enviar a la API
+     * @return mapa de datos con los nombres de campo de la API
      */
     private static Map<String, Object> collectData(VBox form) {
         Object[] f = (Object[]) form.getUserData();
@@ -140,14 +155,27 @@ public final class ProveedorFormBuilder {
         TextField contacto = (TextField) f[1];
         TextField telefono = (TextField) f[2];
         TextField correo = (TextField) f[3];
-        TextField direccion = (TextField) f[4];
 
         Map<String, Object> data = new HashMap<>();
-        data.put("nombre", nombre.getText());
-        data.put("contacto", contacto.getText());
-        data.put("telefono", telefono.getText());
-        data.put("correo", correo.getText());
-        data.put("direccion", direccion.getText());
+        // La API usa "nombreEmpresa" y "email" (ver coleccion Postman)
+        data.put("nombreEmpresa", textoONulo(nombre.getText()));
+        data.put("contacto", textoONulo(contacto.getText()));
+        data.put("telefono", textoONulo(telefono.getText()));
+        data.put("email", textoONulo(correo.getText()));
+        data.put("idTaller", ApiConfig.getInstance().getTallerId());
         return data;
+    }
+
+    /**
+     * Devuelve {@code null} si el texto esta vacio, o el texto recortado.
+     *
+     * @param value texto a evaluar
+     * @return texto limpio o {@code null}
+     */
+    private static String textoONulo(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 }

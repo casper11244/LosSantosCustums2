@@ -13,7 +13,6 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
-import javafx.scene.text.Text;
 
 import java.util.function.Supplier;
 
@@ -188,12 +187,13 @@ public final class MechanicViewRegistry {
                         d -> String.valueOf(d.tiempoHoras())),
                 PageFactory.col("Subtotal",
                         d -> formatMoney(d.subtotal())),
-                accionColumn("Editar",
-                        DetalleServicioFormBuilder::showEditDialog));
+                accionesColumn(
+                        DetalleServicioFormBuilder::showEditDialog,
+                        DetalleServicioFormBuilder::deleteDetalle));
 
         return PageFactory.tablePageWithAction(
                 "Mano de Obra",
-                "Registra el trabajo realizado en cada servicio",
+                "Registra, edita y elimina el trabajo realizado en cada servicio",
                 tabla,
                 ApiService::detallesServicio,
                 "Registrar mano de obra",
@@ -224,12 +224,13 @@ public final class MechanicViewRegistry {
                         d -> formatMoney(d.precioUnitario())),
                 PageFactory.col("Subtotal",
                         d -> formatMoney(d.subtotal())),
-                accionColumn("Editar",
-                        DetalleRepuestoFormBuilder::showEditDialog));
+                accionesColumn(
+                        DetalleRepuestoFormBuilder::showEditDialog,
+                        DetalleRepuestoFormBuilder::deleteDetalle));
 
         return PageFactory.tablePageWithAction(
                 "Repuestos Usados",
-                "Registra las refacciones que aplicaste en cada servicio",
+                "Registra, edita y elimina las refacciones aplicadas en cada servicio",
                 tabla,
                 ApiService::detallesRepuesto,
                 "Registrar repuesto usado",
@@ -309,6 +310,47 @@ public final class MechanicViewRegistry {
     }
 
     /**
+     * Crea una columna con dos botones por fila: <b>Editar</b> y
+     * <b>Eliminar</b>.
+     *
+     * @param onEdit   accion al pulsar editar (recibe el objeto de la fila)
+     * @param onDelete accion al pulsar eliminar (recibe el objeto de la fila)
+     * @param <T>      tipo de objeto de cada fila
+     * @return columna con los botones de accion
+     */
+    private static <T> TableColumn<T, Void> accionesColumn(
+            java.util.function.Consumer<T> onEdit,
+            java.util.function.Consumer<T> onDelete) {
+        TableColumn<T, Void> column = new TableColumn<>("Acciones");
+        column.setReorderable(false);
+        column.setSortable(false);
+        column.setMinWidth(170);
+        column.setCellFactory(col -> new TableCell<>() {
+            private final Button editBtn = buildActionButton("Editar");
+            private final Button deleteBtn = buildDeleteButton();
+            private final HBox box = new HBox(8, editBtn, deleteBtn);
+
+            {
+                editBtn.setOnAction(e -> {
+                    T item = getTableView().getItems().get(getIndex());
+                    onEdit.accept(item);
+                });
+                deleteBtn.setOnAction(e -> {
+                    T item = getTableView().getItems().get(getIndex());
+                    onDelete.accept(item);
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : box);
+            }
+        });
+        return column;
+    }
+
+    /**
      * Construye un boton de accion compacto para una celda de tabla.
      *
      * @param label texto del boton
@@ -318,6 +360,18 @@ public final class MechanicViewRegistry {
         Button button = new Button(label);
         button.setGraphic(Icons.edit());
         button.getStyleClass().addAll("btn", "btn-table-action");
+        return button;
+    }
+
+    /**
+     * Construye un boton de eliminacion compacto para una celda de tabla.
+     *
+     * @return boton "Eliminar" estilizado en rojo
+     */
+    private static Button buildDeleteButton() {
+        Button button = new Button("Eliminar");
+        button.getStyleClass().addAll("btn", "btn-table-action",
+                "btn-table-danger");
         return button;
     }
 

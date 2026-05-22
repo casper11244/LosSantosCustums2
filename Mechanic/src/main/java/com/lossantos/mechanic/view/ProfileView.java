@@ -97,9 +97,28 @@ public final class ProfileView {
         actualizarToggle(dispToggle);
         dispToggle.setOnAction(e -> {
             actualizarToggle(dispToggle);
-            Notifier.info("Modo solo interfaz",
-                    "Tu disponibilidad se guardara cuando la API "
-                    + "este conectada.");
+            boolean disponible = dispToggle.isSelected();
+            try {
+                java.util.Map<String, Object> data =
+                        new java.util.HashMap<>();
+                data.put("disponible", disponible);
+                // Se reenvian los campos que el endpoint espera para no
+                // perderlos en la actualizacion parcial.
+                data.put("especialidad", mecanico.especialidad());
+                data.put("idEmpleado", mecanico.idEmpleado());
+                com.lossantos.mechanic.service.ApiService.update(
+                        com.lossantos.mechanic.config.ApiResource.MECANICO,
+                        mecanico.idMecanico(), data);
+                Notifier.success(disponible
+                        ? "Ahora estas disponible para nuevos servicios."
+                        : "Te marcaste como ocupado.");
+            } catch (Exception ex) {
+                // Revertir el toggle si la API rechazo el cambio
+                dispToggle.setSelected(!disponible);
+                actualizarToggle(dispToggle);
+                Notifier.error("No se pudo actualizar tu disponibilidad:\n"
+                        + ex.getMessage());
+            }
         });
 
         HBox dispRow = new HBox(16, dispToggle);

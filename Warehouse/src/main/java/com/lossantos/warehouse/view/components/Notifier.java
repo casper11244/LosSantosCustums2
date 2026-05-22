@@ -46,6 +46,32 @@ public final class Notifier {
     }
 
     /**
+     * Muestra un mensaje de advertencia.
+     *
+     * @param message texto del mensaje
+     */
+    public static void warn(String message) {
+        show(Alert.AlertType.WARNING, "Atencion", message);
+    }
+
+    /**
+     * Muestra un dialogo de confirmacion (Aceptar / Cancelar).
+     *
+     * @param title   titulo del dialogo
+     * @param message pregunta a confirmar
+     * @return {@code true} si el usuario pulso Aceptar
+     */
+    public static boolean confirm(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        return alert.showAndWait()
+                .filter(b -> b == javafx.scene.control.ButtonType.OK)
+                .isPresent();
+    }
+
+    /**
      * Construye y muestra un alert generico.
      *
      * @param type    tipo de alert

@@ -27,6 +27,7 @@
 
     -c-success:       #34d399;
     -c-danger:        #f87171;
+    -c-danger-soft:   rgba(248,113,113,0.16);
 
     -c-logout-bg:     rgba(248,113,113,0.10);
     -c-logout-hover:  rgba(248,113,113,0.20);
