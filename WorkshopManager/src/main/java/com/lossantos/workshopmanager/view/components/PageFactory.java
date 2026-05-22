@@ -77,7 +77,7 @@ public final class PageFactory {
 
         // ---- Tabla preparada con buscador en vivo ----
         table.getStyleClass().add("data-table");
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         table.setPlaceholder(new Label("Sin registros para mostrar"));
         VBox.setVgrow(table, Priority.ALWAYS);
 

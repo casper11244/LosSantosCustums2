@@ -84,16 +84,19 @@ public class FormDialog {
         root.getChildren().addAll(titleText, scroll, buttons);
 
         Scene scene = new Scene(root);
-        try {
-            scene.getStylesheets().add(getClass().getResource(
-                    "/com/lossantos/workshopmanager/styles/base.css").toExternalForm());
-        } catch (Exception ignored) { }
+        // Registra la escena en el ThemeManager: asi carga base.css + el
+        // archivo del tema actual (donde se definen las variables -c-*).
+        // Sin el tema, base.css no resuelve los colores y se ve roto.
+        com.lossantos.workshopmanager.util.ThemeManager.getInstance().register(scene);
 
         stage.setScene(scene);
     }
 
     public void show() {
         stage.showAndWait();
+        // al cerrar, liberar la escena del ThemeManager
+        com.lossantos.workshopmanager.util.ThemeManager.getInstance()
+                .unregister(stage.getScene());
     }
 
     public boolean wasSubmitted() {

@@ -206,6 +206,16 @@ public final class ApiService {
         return send("POST", url, body);
     }
 
+    /**
+     * POST a una sub-ruta del recurso (ej. "clientes/registro-completo").
+     * Usa el recurso base para resolver el host y le anade el sufijo.
+     */
+    public static ApiResult createAt(ApiResource resource, String subPath, Object body) {
+        String base = ApiConfig.getInstance().resolveEndpoint(resource.getKey());
+        String url = base + "/" + subPath;
+        return send("POST", url, body);
+    }
+
     /** PATCH: actualiza parcialmente un registro. id numerico. */
     public static ApiResult update(ApiResource resource, int id, Object body) {
         return update(resource, String.valueOf(id), body);
