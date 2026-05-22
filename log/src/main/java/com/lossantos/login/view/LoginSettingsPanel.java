@@ -462,7 +462,11 @@ public final class LoginSettingsPanel extends StackPane {
             TranslateTransition t =
                     new TranslateTransition(Duration.millis(160), knob);
             t.setToX(state[0] ? 20 : 2);
-            t.setInterpolator(Interpolator.SPLINE(0.34, 1.2, 0.6, 1));
+            // Los puntos de control de Interpolator.SPLINE deben estar en
+            // el rango [0,1]; un valor fuera de rango (p. ej. 1.2 para un
+            // efecto de rebote) lanza IllegalArgumentException. Se usa una
+            // curva valida con salida agil pero dentro del rango permitido.
+            t.setInterpolator(Interpolator.SPLINE(0.34, 0.9, 0.6, 1));
             t.play();
             onChange.accept(state[0]);
         });

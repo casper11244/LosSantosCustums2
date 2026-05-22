@@ -39,13 +39,9 @@ public class LoginApp extends Application {
         sceneRoot = new StackPane();
         scene = new Scene(sceneRoot, 1320, 820);
 
-        // Hoja de estilos del login
-        try {
-            scene.getStylesheets().add(getClass().getResource(
-                    "/com/lossantos/login/styles/login.css").toExternalForm());
-        } catch (Exception ex) {
-            System.err.println("No se encontro login.css: " + ex.getMessage());
-        }
+        // Hoja de estilos del login. Se intenta por varias rutas para que
+        // funcione tanto al ejecutar como modulo (jlink) como en classpath.
+        cargarHojaDeEstilos();
 
         showLogin();
 
@@ -54,6 +50,31 @@ public class LoginApp extends Application {
         stage.setMinWidth(1024);
         stage.setMinHeight(680);
         stage.show();
+    }
+
+    /**
+     * Carga {@code login.css} en la escena de forma resiliente.
+     *
+     * <p>Al ejecutar la aplicacion como modulo, {@code getResource} solo
+     * encuentra el recurso si su paquete esta abierto (ver
+     * {@code module-info.java}). Este metodo prueba varias estrategias y, si
+     * todas fallan, registra el problema sin tumbar la aplicacion.</p>
+     */
+    private void cargarHojaDeEstilos() {
+        String ruta = "/com/lossantos/login/styles/login.css";
+        java.net.URL css = LoginApp.class.getResource(ruta);
+        if (css == null) {
+            // Segundo intento: cargador de clases del modulo
+            css = Thread.currentThread().getContextClassLoader()
+                    .getResource("com/lossantos/login/styles/login.css");
+        }
+        if (css != null) {
+            scene.getStylesheets().add(css.toExternalForm());
+        } else {
+            System.err.println("Advertencia: no se encontro login.css. "
+                    + "Verifica que el paquete de estilos este 'opens' en "
+                    + "module-info.java.");
+        }
     }
 
     /** Muestra la pantalla de login. */

@@ -144,7 +144,9 @@ public final class LoginView {
         // chip del servidor
         Region dot = new Region();
         dot.getStyleClass().add("dot");
-        dot.setStyle("-fx-background-color: -c-success;");
+        // El color del punto lo aplica login.css (clase .dot). No se usa
+        // setStyle inline porque las variables -fx (-c-success) no se
+        // resuelven de forma fiable en estilos inline.
         serverChipText = new Label();
         serverChipText.getStyleClass().add("txt");
         HBox serverChip = new HBox(7, dot, serverChipText);

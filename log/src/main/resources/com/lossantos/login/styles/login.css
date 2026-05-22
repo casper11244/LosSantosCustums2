@@ -123,6 +123,7 @@
     -fx-min-width: 9; -fx-min-height: 9;
     -fx-max-width: 9; -fx-max-height: 9;
     -fx-background-radius: 5;
+    -fx-background-color: -c-success;
 }
 .server-status-chip .txt {
     -fx-text-fill: -c-text-dim;
