@@ -71,18 +71,42 @@ public final class ThemeManager {
     /** Aplica el CSS base + el del tema actual a una escena concreta. */
     private void applyTo(Scene scene) {
         scene.getStylesheets().clear();
-        try {
-            scene.getStylesheets().add(
-                    Objects.requireNonNull(getClass().getResource(BASE_CSS)).toExternalForm());
-        } catch (Exception ex) {
-            System.err.println("[ThemeManager] No se encontro base.css");
+
+        // Cargar CSS base - intentar con dos métodos de carga
+        java.net.URL baseUrl = getClass().getResource(BASE_CSS);
+        if (baseUrl == null) {
+            baseUrl = Thread.currentThread().getContextClassLoader()
+                    .getResource("com/lossantos/workshopmanager/styles/base.css");
         }
-        try {
-            scene.getStylesheets().add(
-                    Objects.requireNonNull(
-                            getClass().getResource(current.getResourcePath())).toExternalForm());
-        } catch (Exception ex) {
-            System.err.println("[ThemeManager] No se encontro el tema: " + current.getCssFile());
+        if (baseUrl != null) {
+            try {
+                scene.getStylesheets().add(baseUrl.toExternalForm());
+            } catch (Exception ex) {
+                System.err.println("[ThemeManager] Error al cargar base.css: " + ex.getMessage());
+            }
+        } else {
+            System.err.println("[ThemeManager] No se encontro base.css en el classpath");
+        }
+
+        // Cargar tema actual
+        if (current != null) {
+            String themeResource = current.getResourcePath();
+            java.net.URL themeUrl = getClass().getResource(themeResource);
+            if (themeUrl == null) {
+                String normalizedPath = themeResource.startsWith("/")
+                        ? themeResource.substring(1)
+                        : themeResource;
+                themeUrl = Thread.currentThread().getContextClassLoader().getResource(normalizedPath);
+            }
+            if (themeUrl != null) {
+                try {
+                    scene.getStylesheets().add(themeUrl.toExternalForm());
+                } catch (Exception ex) {
+                    System.err.println("[ThemeManager] Error al cargar tema " + current.getCssFile() + ": " + ex.getMessage());
+                }
+            } else {
+                System.err.println("[ThemeManager] No se encontro el tema: " + current.getCssFile());
+            }
         }
     }
 }
