@@ -362,6 +362,63 @@
 }
 
 /* ============================================================
+   PORTAL CLIENTE (rol cliente)
+   ============================================================ */
+.cliente-root {
+    -fx-background-color: -c-bg;
+}
+.cliente-eyebrow {
+    -fx-text-fill: -a-c2;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.cliente-title {
+    -fx-fill: -c-text;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+.cliente-title-accent {
+    -fx-fill: linear-gradient(to right, -a-c1, -a-c3);
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+.cliente-sub {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 13.5px;
+}
+.cliente-url-card {
+    -fx-background-color: -c-card;
+    -fx-background-radius: 14;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 18 22 18 22;
+}
+.cliente-url-label {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 12px;
+}
+.cliente-url {
+    -fx-text-fill: -a-c1;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+.cliente-hint {
+    -fx-text-fill: -c-text-dim;
+    -fx-font-size: 11.5px;
+}
+.cliente-session {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 12px;
+}
+.cliente-back {
+    -fx-margin-top: 8;
+}
+.launching-root .spinner-arc {
+    -fx-stroke: -a-c1;
+}
+
+/* ============================================================
    PANEL DE AJUSTES
    ============================================================ */
 .settings-scrim {

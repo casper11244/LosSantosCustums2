@@ -2,6 +2,7 @@ package com.lossantos.mechanic.view;
 
 import com.lossantos.mechanic.model.Models;
 import com.lossantos.mechanic.service.ApiService;
+import com.lossantos.mechanic.session.UserSession;
 import com.lossantos.mechanic.util.Animations;
 import com.lossantos.mechanic.view.components.Notifier;
 import javafx.geometry.Insets;
@@ -37,6 +38,7 @@ public final class ProfileView {
      */
     public static Region build() {
         Models.Mecanico mecanico = ApiService.mecanicoActual();
+        var empleadoOpt = UserSession.empleado();
 
         VBox page = new VBox(24);
         page.getStyleClass().add("page");
@@ -56,16 +58,24 @@ public final class ProfileView {
         infoCard.setMaxWidth(620);
 
         // Cabecera de la tarjeta: avatar + nombre + id
+        String nombreMostrar = empleadoOpt.map(Models.Empleado::nombreCompleto)
+                .filter(s -> !s.isBlank())
+                .orElse(mecanico.nombreCompleto());
+        int idEmp = empleadoOpt.map(Models.Empleado::idEmpleado)
+                .orElse(mecanico.idEmpleado());
+
         javafx.scene.layout.StackPane avatar =
                 new javafx.scene.layout.StackPane(
-                        new Label(iniciales(mecanico.nombreCompleto())));
+                        new Label(iniciales(nombreMostrar)));
         avatar.getStyleClass().add("profile-avatar");
 
-        Label nombre = new Label(mecanico.nombreCompleto());
+        Label nombre = new Label(nombreMostrar);
         nombre.getStyleClass().add("profile-name");
 
         Label idTag = new Label("Mecanico #" + mecanico.idMecanico()
-                + "  -  Empleado #" + mecanico.idEmpleado());
+                + "  -  Empleado #" + idEmp
+                + (UserSession.idAutenticacion() > 0
+                ? "  -  Cuenta #" + UserSession.idAutenticacion() : ""));
         idTag.getStyleClass().add("profile-id");
 
         VBox nameBox = new VBox(2, nombre, idTag);
@@ -73,8 +83,18 @@ public final class ProfileView {
         HBox cardHeader = new HBox(18, avatar, nameBox);
         cardHeader.setAlignment(Pos.CENTER_LEFT);
 
+        infoCard.getChildren().add(cardHeader);
+        empleadoOpt.ifPresent(emp -> infoCard.getChildren().addAll(
+                dataRow("RFC", emp.rfc()),
+                dataRow("CURP", emp.curp()),
+                dataRow("Telefono", emp.telefono()),
+                dataRow("Correo", UserSession.email()),
+                dataRow("Fecha de contratacion", emp.fechaContratacion()),
+                dataRow("Salario mensual", formatSalario(emp.salarioMensual())),
+                dataRow("Rol", emp.rol()),
+                dataRow("Taller", emp.idTaller() != null
+                        ? "Taller #" + emp.idTaller() : "-")));
         infoCard.getChildren().addAll(
-                cardHeader,
                 dataRow("Especialidad", mecanico.especialidad()),
                 dataRow("Certificaciones", mecanico.certificaciones()));
 
@@ -177,6 +197,13 @@ public final class ProfileView {
      * @param nombreCompleto nombre del que extraer las iniciales
      * @return iniciales en mayuscula
      */
+    private static String formatSalario(double salario) {
+        if (salario <= 0) {
+            return "-";
+        }
+        return String.format("$%,.2f MXN", salario);
+    }
+
     private static String iniciales(String nombreCompleto) {
         if (nombreCompleto == null || nombreCompleto.isBlank()) {
             return "M";

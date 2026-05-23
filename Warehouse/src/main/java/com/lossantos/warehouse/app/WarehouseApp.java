@@ -1,5 +1,6 @@
 package com.lossantos.warehouse.app;
 
+import com.lossantos.warehouse.session.LoginSessionBootstrap;
 import com.lossantos.warehouse.util.ThemeManager;
 import com.lossantos.warehouse.view.WarehouseMainView;
 import javafx.application.Application;
@@ -35,6 +36,7 @@ public class WarehouseApp extends Application {
      */
     @Override
     public void start(Stage stage) {
+        LoginSessionBootstrap.applyIfPresent();
         WarehouseMainView mainView = new WarehouseMainView();
 
         Scene scene = new Scene(mainView.getRoot(),

@@ -1,5 +1,6 @@
 package com.lossantos.mechanic.view.components;
 
+import com.lossantos.mechanic.session.UserSession;
 import com.lossantos.mechanic.util.Animations;
 import com.lossantos.mechanic.util.Icons;
 import javafx.geometry.Insets;
@@ -236,13 +237,22 @@ public class MechanicSidebar extends VBox {
         footer.getStyleClass().add("sidebar-footer");
         footer.setPadding(new Insets(12));
 
-        // Tarjeta de usuario (mecanico actual)
-        StackPane avatar = new StackPane(new Label("MT"));
+        String iniciales = "MT";
+        String nombre = "Mecanico";
+        String rolTxt = "Sin sesion de login";
+        if (UserSession.empleado().isPresent()) {
+            var emp = UserSession.empleado().get();
+            iniciales = iniciales(emp.nombreCompleto());
+            nombre = emp.nombreCompleto();
+            rolTxt = "Empleado #" + emp.idEmpleado();
+        }
+
+        StackPane avatar = new StackPane(new Label(iniciales));
         avatar.getStyleClass().add("user-avatar");
 
-        Label name = new Label("Miguel Torres");
+        Label name = new Label(nombre);
         name.getStyleClass().add("user-name");
-        Label role = new Label("Mecanico");
+        Label role = new Label(rolTxt);
         role.getStyleClass().add("user-role");
         VBox userText = new VBox(0, name, role);
 
@@ -266,5 +276,18 @@ public class MechanicSidebar extends VBox {
 
         footer.getChildren().addAll(userCard, logoutBtn);
         getChildren().add(footer);
+    }
+
+    private static String iniciales(String nombreCompleto) {
+        if (nombreCompleto == null || nombreCompleto.isBlank()) {
+            return "MT";
+        }
+        String[] partes = nombreCompleto.trim().split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        sb.append(Character.toUpperCase(partes[0].charAt(0)));
+        if (partes.length > 1) {
+            sb.append(Character.toUpperCase(partes[1].charAt(0)));
+        }
+        return sb.toString();
     }
 }

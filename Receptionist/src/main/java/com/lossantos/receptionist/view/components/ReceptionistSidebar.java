@@ -1,5 +1,6 @@
 package com.lossantos.receptionist.view.components;
 
+import com.lossantos.receptionist.session.UserSession;
 import com.lossantos.receptionist.util.Animations;
 import com.lossantos.receptionist.util.Icons;
 import javafx.geometry.Insets;
@@ -239,13 +240,20 @@ public class ReceptionistSidebar extends VBox {
         footer.getStyleClass().add("sidebar-footer");
         footer.setPadding(new Insets(12));
 
-        // Tarjeta de usuario (recepcionista actual)
-        StackPane avatar = new StackPane(new Label("DN"));
+        String iniciales = UserSession.tieneEmpleado()
+                ? UserSession.iniciales() : "RC";
+        String nombre = UserSession.tieneEmpleado()
+                ? UserSession.nombreCompleto() : "Recepcionista";
+        String rolTxt = UserSession.tieneEmpleado()
+                ? "Empleado #" + UserSession.idEmpleado()
+                : "Sin sesion de login";
+
+        StackPane avatar = new StackPane(new Label(iniciales));
         avatar.getStyleClass().add("user-avatar");
 
-        Label name = new Label("Diana Nunez");
+        Label name = new Label(nombre);
         name.getStyleClass().add("user-name");
-        Label role = new Label("Recepcionista");
+        Label role = new Label(rolTxt);
         role.getStyleClass().add("user-role");
         VBox userText = new VBox(0, name, role);
 

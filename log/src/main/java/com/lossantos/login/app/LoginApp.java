@@ -1,11 +1,20 @@
 package com.lossantos.login.app;
 
+import com.lossantos.login.config.LoginConfig;
 import com.lossantos.login.service.AuthService;
+import com.lossantos.login.service.DesktopAppLauncher;
+import com.lossantos.login.service.EmpleadoLookup;
+import com.lossantos.login.service.UserRole;
+import com.lossantos.login.session.LoginSessionSnapshot;
+import com.lossantos.login.session.SessionFileStore;
 import com.lossantos.login.util.Animations;
+import com.lossantos.login.view.ClientePortalView;
+import com.lossantos.login.view.LaunchingView;
 import com.lossantos.login.view.LoginView;
 import com.lossantos.login.view.WelcomeView;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
@@ -13,19 +22,15 @@ import javafx.stage.Stage;
 /**
  * Punto de entrada JavaFX - Interfaz de Login de Los Santos Customs.
  *
- * Esta entrega es UNICAMENTE la interfaz de inicio de sesion del personal
- * (recepcionista, jefe de taller, almacen, mecanicos). Tematica GTA VI.
- *
- * FLUJO:
- *   1. Arranca en la pantalla de LOGIN.
- *   2. Al autenticarse contra la API, en lugar de abrir el panel real del
- *      area se muestra una WelcomeView que confirma el acceso e indica
- *      que interfaz deberia abrirse (ej. "Abriste interfaz Almacen").
- *   3. El desarrollador conecta aqui la interfaz real de cada area.
- *
- * La IP del servidor NO es fija: el usuario la captura en el panel de
- * Ajustes del login. La paleta de color y los efectos visuales tambien se
- * personalizan ahi.
+ * Tras autenticarse contra {@code POST /api/autenticacion/login}, enruta segun
+ * {@code idRol} de la respuesta:
+ * <ul>
+ *   <li>{@code mecanico} -> Mechanic</li>
+ *   <li>{@code admin} / {@code administrador} -> WorkshopManager (jefe de taller)</li>
+ *   <li>{@code recepcionista} -> Receptionist</li>
+ *   <li>{@code almacen} -> Warehouse</li>
+ *   <li>{@code cliente} -> pantalla de portal web simulado</li>
+ * </ul>
  */
 public class LoginApp extends Application {
 
@@ -39,10 +44,7 @@ public class LoginApp extends Application {
         sceneRoot = new StackPane();
         scene = new Scene(sceneRoot, 1320, 820);
 
-        // Hoja de estilos del login. Se intenta por varias rutas para que
-        // funcione tanto al ejecutar como modulo (jlink) como en classpath.
         cargarHojaDeEstilos();
-
         showLogin();
 
         stage.setTitle(APP_TITLE);
@@ -52,50 +54,99 @@ public class LoginApp extends Application {
         stage.show();
     }
 
-    /**
-     * Carga {@code login.css} en la escena de forma resiliente.
-     *
-     * <p>Al ejecutar la aplicacion como modulo, {@code getResource} solo
-     * encuentra el recurso si su paquete esta abierto (ver
-     * {@code module-info.java}). Este metodo prueba varias estrategias y, si
-     * todas fallan, registra el problema sin tumbar la aplicacion.</p>
-     */
     private void cargarHojaDeEstilos() {
         String ruta = "/com/lossantos/login/styles/login.css";
         java.net.URL css = LoginApp.class.getResource(ruta);
         if (css == null) {
-            // Segundo intento: cargador de clases del modulo
             css = Thread.currentThread().getContextClassLoader()
                     .getResource("com/lossantos/login/styles/login.css");
         }
         if (css != null) {
             scene.getStylesheets().add(css.toExternalForm());
         } else {
-            System.err.println("Advertencia: no se encontro login.css. "
-                    + "Verifica que el paquete de estilos este 'opens' en "
-                    + "module-info.java.");
+            System.err.println("Advertencia: no se encontro login.css.");
         }
     }
 
-    /** Muestra la pantalla de login. */
     private void showLogin() {
         LoginView login = new LoginView();
         login.setOnBack(Platform::exit);
         login.setOnLoginSuccess(sesion -> {
             login.dispose();
-            showWelcome(sesion);
+            onLoginSuccess(sesion);
         });
         sceneRoot.getChildren().setAll(login.getRoot());
     }
 
-    /**
-     * Pantalla de bienvenida (placeholder). Aqui el desarrollador conecta
-     * la interfaz real correspondiente al rol del usuario.
-     */
-    private void showWelcome(AuthService.Sesion sesion) {
+    private void onLoginSuccess(AuthService.Sesion sesion) {
+        UserRole role = sesion.rol();
+
+        if (role == UserRole.CLIENTE) {
+            showClientePortal(sesion);
+            return;
+        }
+        if (role == UserRole.DESCONOCIDO) {
+            showUnknownRole(sesion);
+            return;
+        }
+        launchDesktopApp(role, sesion);
+    }
+
+    private void showClientePortal(AuthService.Sesion sesion) {
+        ClientePortalView portal = new ClientePortalView(sesion);
+        portal.setOnBack(this::showLogin);
+        StackPane wrap = new StackPane(portal.getRoot());
+        sceneRoot.getChildren().setAll(wrap);
+        Animations.fadeIn(wrap, 320);
+    }
+
+    private void launchDesktopApp(UserRole role, AuthService.Sesion sesion) {
+        LaunchingView launching = new LaunchingView(role);
+        sceneRoot.getChildren().setAll(launching.getRoot());
+        Animations.fadeIn(launching.getRoot(), 220);
+        launching.setStatus("Cargando datos del empleado...");
+
+        Task<DesktopAppLauncher.LaunchResult> task = new Task<>() {
+            @Override
+            protected DesktopAppLauncher.LaunchResult call() throws Exception {
+                var empleado = EmpleadoLookup.buscarPorAutenticacion(
+                        sesion.idAutenticacion());
+                LoginSessionSnapshot snapshot = LoginSessionSnapshot.from(
+                        sesion, empleado, LoginConfig.getInstance());
+                java.nio.file.Path sessionFile = SessionFileStore.write(snapshot);
+                launching.setStatus("Abriendo interfaz...");
+                return DesktopAppLauncher.launch(role, sessionFile);
+            }
+        };
+
+        task.setOnSucceeded(e -> {
+            DesktopAppLauncher.LaunchResult res = task.getValue();
+            if (res.ok()) {
+                Platform.exit();
+            } else {
+                showLaunchFailure(launching, res.message());
+            }
+        });
+
+        task.setOnFailed(e -> {
+            Throwable ex = task.getException();
+            String msg = ex != null ? ex.getMessage() : "Error desconocido";
+            showLaunchFailure(launching, msg);
+        });
+
+        Thread t = new Thread(task, "app-launch-" + role.name());
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void showLaunchFailure(LaunchingView launching, String message) {
+        launching.showFailure(message, this::showLogin);
+    }
+
+    /** Rol no reconocido: se mantiene la vista informativa anterior. */
+    private void showUnknownRole(AuthService.Sesion sesion) {
         WelcomeView welcome = new WelcomeView(sesion);
         welcome.setOnLogout(this::showLogin);
-
         StackPane wrap = new StackPane(welcome.getRoot());
         sceneRoot.getChildren().setAll(wrap);
         Animations.fadeIn(wrap, 320);

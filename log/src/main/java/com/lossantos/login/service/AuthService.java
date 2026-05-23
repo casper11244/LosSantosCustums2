@@ -48,19 +48,12 @@ public final class AuthService {
 
         /** Nombre legible del rol para mostrarlo en la interfaz. */
         public String rolLegible() {
-            if (idRol == null) {
-                return "Personal";
-            }
-            return switch (idRol.toLowerCase().trim()) {
-                case "admin", "administrador"      -> "Administrador";
-                case "gerente", "jefe"             -> "Jefe de Taller";
-                case "empleado", "recepcionista"   -> "Recepcionista";
-                case "almacen", "almacenista"      -> "Almacen";
-                case "mecanico"                    -> "Mecanico";
-                case "cliente"                     -> "Cliente";
-                default -> idRol.isBlank() ? "Personal"
-                        : idRol.substring(0, 1).toUpperCase() + idRol.substring(1);
-            };
+            return UserRole.fromIdRol(idRol).interfazLegible();
+        }
+
+        /** Rol normalizado segun el valor {@code idRol} de la API. */
+        public UserRole rol() {
+            return UserRole.fromIdRol(idRol);
         }
     }
 

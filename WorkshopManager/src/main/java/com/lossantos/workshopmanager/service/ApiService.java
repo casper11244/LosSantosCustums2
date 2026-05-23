@@ -183,6 +183,10 @@ public final class ApiService {
      * esta configurado; si no, busca por rol/puesto en la lista de empleados.
      */
     public static Models.Empleado jefeDeTaller() {
+        var sesion = com.lossantos.workshopmanager.session.UserSession.empleado();
+        if (sesion.isPresent()) {
+            return sesion.get();
+        }
         int configuredId = ApiConfig.getInstance().getEmpleadoId();
         List<Models.Empleado> lista = empleados();
         if (lista.isEmpty()) {

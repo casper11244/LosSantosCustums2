@@ -1,5 +1,6 @@
 package com.lossantos.mechanic.app;
 
+import com.lossantos.mechanic.session.LoginSessionBootstrap;
 import com.lossantos.mechanic.util.ThemeManager;
 import com.lossantos.mechanic.view.MechanicMainView;
 import javafx.application.Application;
@@ -35,6 +36,7 @@ public class MechanicApp extends Application {
      */
     @Override
     public void start(Stage stage) {
+        LoginSessionBootstrap.applyIfPresent();
         MechanicMainView mainView = new MechanicMainView();
 
         Scene scene = new Scene(mainView.getRoot(),

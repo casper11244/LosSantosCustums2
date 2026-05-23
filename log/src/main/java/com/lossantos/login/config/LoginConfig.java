@@ -103,6 +103,14 @@ public final class LoginConfig {
         return getBaseUrl() + getApiPrefix() + "/autenticacion/login";
     }
 
+    /**
+     * URL del portal web de clientes (simulado). Usa el mismo host configurado
+     * en Ajustes para que coincida con el entorno de la API.
+     */
+    public String getClientePortalUrl() {
+        return getBaseUrl() + "/cliente/login";
+    }
+
     public String getBasicUser() {
         return PREFS.get(KEY_USER, DEF_USER);
     }

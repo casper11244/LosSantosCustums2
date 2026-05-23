@@ -1,5 +1,6 @@
 package com.lossantos.receptionist.app;
 
+import com.lossantos.receptionist.session.LoginSessionBootstrap;
 import com.lossantos.receptionist.util.ThemeManager;
 import com.lossantos.receptionist.view.ReceptionistMainView;
 import javafx.application.Application;
@@ -35,6 +36,7 @@ public class ReceptionistApp extends Application {
      */
     @Override
     public void start(Stage stage) {
+        LoginSessionBootstrap.applyIfPresent();
         ReceptionistMainView mainView = new ReceptionistMainView();
 
         Scene scene = new Scene(mainView.getRoot(),

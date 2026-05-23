@@ -1,5 +1,8 @@
 package com.lossantos.mechanic.model;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 /**
  * Modelos de datos (DTOs) usados por la interfaz del Mecanico.
  *
@@ -175,6 +178,34 @@ public final class Models {
             String codigoFabricante,
             int minStock
     ) { }
+
+    // ════════════════════════════════════════════════════════════════
+    // EMPLEADO  ->  datos personales (GET /api/empleado, sesion login)
+    // ════════════════════════════════════════════════════════════════
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Empleado(
+            @JsonAlias({"id_empleado", "idEmpleado", "id"}) int idEmpleado,
+            String nombre,
+            @JsonAlias({"apellido_p", "apellidoP"}) String apellidoP,
+            @JsonAlias({"apellido_m", "apellidoM"}) String apellidoM,
+            String curp,
+            String rfc,
+            String telefono,
+            @JsonAlias({"id_autenticacion", "idAutenticacion"}) Integer idAutenticacion,
+            @JsonAlias({"fecha_contratacion", "fechaContratacion"}) String fechaContratacion,
+            @JsonAlias({"salario_mensual", "salarioMensual"}) double salarioMensual,
+            String rol,
+            @JsonAlias({"id_puesto", "idPuesto"}) Integer idPuesto,
+            @JsonAlias({"id_taller", "idTaller"}) Integer idTaller) {
+
+        public String nombreCompleto() {
+            return safe(nombre) + " " + safe(apellidoP) + " " + safe(apellidoM);
+        }
+
+        private static String safe(String s) {
+            return s == null ? "" : s.trim();
+        }
+    }
 
     // ════════════════════════════════════════════════════════════════
     // MECANICO  ->  perfil del mecanico que ha iniciado sesion

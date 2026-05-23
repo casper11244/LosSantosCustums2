@@ -1,5 +1,6 @@
 package com.lossantos.warehouse.view.components;
 
+import com.lossantos.warehouse.session.UserSession;
 import com.lossantos.warehouse.util.Animations;
 import com.lossantos.warehouse.util.Icons;
 import javafx.geometry.Insets;
@@ -230,13 +231,20 @@ public class WarehouseSidebar extends VBox {
         footer.getStyleClass().add("sidebar-footer");
         footer.setPadding(new Insets(12));
 
-        // Tarjeta de usuario (almacenista actual)
-        StackPane avatar = new StackPane(new Label("LR"));
+        String iniciales = UserSession.tieneEmpleado()
+                ? UserSession.iniciales() : "AL";
+        String nombre = UserSession.tieneEmpleado()
+                ? UserSession.nombreCompleto() : "Almacenista";
+        String rolTxt = UserSession.tieneEmpleado()
+                ? "Empleado #" + UserSession.idEmpleado()
+                : "Sin sesion de login";
+
+        StackPane avatar = new StackPane(new Label(iniciales));
         avatar.getStyleClass().add("user-avatar");
 
-        Label name = new Label("Lucia Ramos");
+        Label name = new Label(nombre);
         name.getStyleClass().add("user-name");
-        Label role = new Label("Almacenista");
+        Label role = new Label(rolTxt);
         role.getStyleClass().add("user-role");
         VBox userText = new VBox(0, name, role);
 

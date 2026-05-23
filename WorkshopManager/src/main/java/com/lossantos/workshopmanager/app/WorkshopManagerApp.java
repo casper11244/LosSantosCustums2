@@ -1,5 +1,6 @@
 package com.lossantos.workshopmanager.app;
 
+import com.lossantos.workshopmanager.session.LoginSessionBootstrap;
 import com.lossantos.workshopmanager.util.ThemeManager;
 import com.lossantos.workshopmanager.view.MainView;
 import javafx.application.Application;
@@ -23,6 +24,7 @@ public class WorkshopManagerApp extends Application {
 
     @Override
     public void start(Stage stage) {
+        LoginSessionBootstrap.applyIfPresent();
         MainView mainView = new MainView();
 
         Scene scene = new Scene(mainView.getRoot(), 1320, 820);

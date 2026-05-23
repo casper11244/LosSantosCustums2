@@ -3,7 +3,14 @@
 /home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/config/AccentPalette.java
 /home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/config/LoginConfig.java
 /home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/service/AuthService.java
+/home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/service/DesktopAppLauncher.java
+/home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/service/EmpleadoLookup.java
+/home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/service/UserRole.java
+/home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/session/LoginSessionSnapshot.java
+/home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/session/SessionFileStore.java
 /home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/util/Animations.java
+/home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/view/ClientePortalView.java
+/home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/view/LaunchingView.java
 /home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/view/LoginSettingsPanel.java
 /home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/view/LoginView.java
 /home/casper/IdeaProjects/LosSantosCustoms/log/src/main/java/com/lossantos/login/view/WelcomeView.java
