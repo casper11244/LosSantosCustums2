@@ -294,6 +294,36 @@ public final class ApiService {
         return null;
     }
 
+    /**
+     * Obtiene idAutenticacion tras POST /api/autenticacion: primero del cuerpo de
+     * la respuesta; si no viene el id, busca en GET /api/autenticacion por email.
+     */
+    public static Integer resolveIdAutenticacion(ApiResult createResult, String email) {
+        if (createResult != null && createResult.ok && createResult.body != null) {
+            Integer id = parseIntField(createResult.body, "idAutenticacion");
+            if (id != null && id >= 1) {
+                return id;
+            }
+            id = parseIntField(createResult.body, "id");
+            if (id != null && id >= 1) {
+                return id;
+            }
+        }
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        String normalized = email.trim().toLowerCase();
+        List<Models.Autenticacion> cuentas =
+                fetchList(ApiResource.AUTENTICACION, new TypeReference<>() {});
+        for (Models.Autenticacion cuenta : cuentas) {
+            if (cuenta.email() != null
+                    && cuenta.email().trim().toLowerCase().equals(normalized)) {
+                return cuenta.idAutenticacion();
+            }
+        }
+        return null;
+    }
+
     /** Envia una peticion con cuerpo JSON usando el metodo indicado. */
     private static ApiResult send(String method, String url, Object body) {
         String jsonBody;

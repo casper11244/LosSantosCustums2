@@ -155,6 +155,15 @@ public final class Models {
             @JsonAlias({"regimen_fiscal", "regimenFiscal"}) String regimenFiscal) { }
 
     // ===================================================================
+    //  AUTENTICACION  -> /api/autenticacion
+    // ===================================================================
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Autenticacion(
+            @JsonAlias({"id_autenticacion", "idAutenticacion", "id"}) int idAutenticacion,
+            String email,
+            @JsonAlias({"id_rol", "idRol"}) String idRol) { }
+
+    // ===================================================================
     //  EMPLEADO  -> /api/empleado
     // ===================================================================
     @JsonIgnoreProperties(ignoreUnknown = true)
