@@ -1,12 +1,17 @@
 package com.lossantos.mechanic.view;
 
+import com.lossantos.mechanic.session.LoginRelauncher;
 import com.lossantos.mechanic.util.Animations;
+import com.lossantos.mechanic.view.components.LogoutOverlay;
 import com.lossantos.mechanic.view.components.MechanicSidebar;
 import com.lossantos.mechanic.view.components.Notifier;
 import com.lossantos.mechanic.view.components.TopBar;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -23,11 +28,14 @@ import java.util.Map;
  * cada vez que el mecanico cambia de seccion.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
+ * @version 1.1.0
  */
 public class MechanicMainView {
 
-    /** Contenedor raiz de la interfaz. */
+    /** Capa raiz: permite mostrar overlays encima de toda la interfaz. */
+    private final StackPane overlayHost = new StackPane();
+
+    /** Contenedor de la interfaz (menu, barra y contenido). */
     private final BorderPane root = new BorderPane();
 
     /** Area central donde se muestra la vista activa. */
@@ -42,6 +50,9 @@ public class MechanicMainView {
     /** Cache de vistas ya construidas, indexadas por id de seccion. */
     private final Map<String, Region> cache = new HashMap<>();
 
+    /** Evita que el cierre de sesion se dispare dos veces. */
+    private boolean cerrandoSesion = false;
+
     /**
      * Construye el contenedor principal.
      */
@@ -53,7 +64,7 @@ public class MechanicMainView {
      * @return el nodo raiz de la interfaz, listo para una {@code Scene}
      */
     public Region getRoot() {
-        return root;
+        return overlayHost;
     }
 
     /**
@@ -70,8 +81,11 @@ public class MechanicMainView {
         root.setLeft(sidebar);
         root.setCenter(rightSide);
 
+        overlayHost.getChildren().add(root);
+
         sidebar.setOnNavigate(this::navigate);
         sidebar.setOnLogout(this::handleLogout);
+
 
         // Vista inicial: el panel de resumen
         navigate("dashboard");
@@ -104,11 +118,43 @@ public class MechanicMainView {
 
     /**
      * Gestiona el cierre de sesion del mecanico.
+     *
+     * <p>Muestra una pantalla de espera a pantalla completa, vuelve a
+     * abrir la interfaz de Login como proceso nuevo y, una vez lanzada,
+     * cierra esta aplicacion. Asi el usuario nunca ve la pantalla vacia
+     * durante el "traslado" entre ventanas.</p>
      */
     private void handleLogout() {
-        Notifier.info("Cerrar sesion",
-                "Funcion disponible cuando la API de autenticacion "
-                + "este conectada.");
+        if (cerrandoSesion) {
+            return;
+        }
+        cerrandoSesion = true;
+
+        // 1) Mostrar de inmediato la pantalla de espera
+        LogoutOverlay overlay = new LogoutOverlay("Cerrando sesion...");
+        overlayHost.getChildren().add(overlay);
+        overlay.playIn();
+
+        // 2) Dar un instante para que la animacion se vea, y relanzar
+        PauseTransition espera = new PauseTransition(Duration.millis(620));
+        espera.setOnFinished(ev -> {
+            overlay.setStatus("Abriendo la pantalla de inicio de sesion...");
+            LoginRelauncher.Result res = LoginRelauncher.relaunch();
+
+            if (res.ok()) {
+                // El login ya esta arrancando: cerramos esta app
+                PauseTransition cierre = new PauseTransition(
+                        Duration.millis(480));
+                cierre.setOnFinished(e -> Platform.exit());
+                cierre.play();
+            } else {
+                // No se pudo abrir el login: avisar y permitir reintentar
+                overlayHost.getChildren().remove(overlay);
+                cerrandoSesion = false;
+                Notifier.info("Cerrar sesion", res.message());
+            }
+        });
+        espera.play();
     }
 
     /**

@@ -32,12 +32,9 @@ public class WorkshopManagerApp extends Application {
         // El gestor de temas aplica base.css + el tema guardado
         ThemeManager.getInstance().register(scene);
 
-        // Cerrar sesion: por ahora solo cierra la aplicacion
-        mainView.setOnLogout(() -> {
-            // Aqui en el futuro se podria volver a una pantalla de login.
-            // Segun lo solicitado, de momento solo cierra.
-            Platform.exit();
-        });
+        // Cerrar sesion: MainView muestra la pantalla de espera y vuelve a
+        // abrir el login; aqui solo cerramos esta aplicacion al terminar.
+        mainView.setOnLogout(Platform::exit);
 
         stage.setTitle(APP_TITLE);
         stage.setScene(scene);
