@@ -191,6 +191,14 @@
 .user-card {
     -fx-padding: 8 8 10 8;
 }
+.user-card-clickable {
+    -fx-cursor: hand;
+    -fx-background-radius: 10;
+}
+.user-card-clickable:hover {
+    -fx-background-color: -c-hover;
+    -fx-background-radius: 10;
+}
 .user-avatar {
     -fx-min-width: 38; -fx-min-height: 38;
     -fx-max-width: 38; -fx-max-height: 38;
@@ -824,4 +832,64 @@
 .btn-info:hover {
     -fx-background-color: -c-accent;
     -fx-text-fill: white;
+}
+
+/* ============================================================
+   PERFIL (jefe de taller)
+   ============================================================ */
+.profile-card {
+    -fx-background-color: -c-card;
+    -fx-background-radius: 16;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 26 28 26 28;
+}
+.profile-name {
+    -fx-text-fill: -c-text;
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+}
+.profile-id {
+    -fx-text-fill: -c-accent;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+}
+.profile-data-label {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.profile-data-value {
+    -fx-text-fill: -c-text;
+    -fx-font-size: 13.5px;
+}
+.profile-avatar {
+    -fx-min-width: 72; -fx-min-height: 72;
+    -fx-max-width: 72; -fx-max-height: 72;
+    -fx-background-radius: 36;
+    -fx-background-color: linear-gradient(to bottom right, -c-accent, -c-accent-2);
+}
+.profile-avatar .label {
+    -fx-text-fill: white;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+.info-card {
+    -fx-background-color: -c-card;
+    -fx-background-radius: 14;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 20 22 20 22;
+    -fx-max-width: 640;
+}
+.info-card-title {
+    -fx-text-fill: -c-text;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+.info-card-message {
+    -fx-text-fill: -c-text-muted;
+    -fx-font-size: 13px;
 }

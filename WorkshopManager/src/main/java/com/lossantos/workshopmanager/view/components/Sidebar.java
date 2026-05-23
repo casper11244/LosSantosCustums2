@@ -1,9 +1,12 @@
 package com.lossantos.workshopmanager.view.components;
 
+import com.lossantos.workshopmanager.model.Models;
+import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.util.Animations;
 import com.lossantos.workshopmanager.util.Icons;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
@@ -33,6 +36,9 @@ public class Sidebar extends VBox {
     private final List<NavItem> allItems = new ArrayList<>();
     private Consumer<String> onNavigate = id -> { };
     private Runnable onLogout = () -> { };
+    private Label userAvatarLabel;
+    private Label userNameLabel;
+    private Label userRoleLabel;
 
     public Sidebar() {
         getStyleClass().add("sidebar");
@@ -189,22 +195,27 @@ public class Sidebar extends VBox {
         footer.getStyleClass().add("sidebar-footer");
         footer.setPadding(new Insets(12));
 
-        // tarjeta de usuario (jefe de taller)
-        StackPane avatar = new StackPane(new Label("JT"));
+        // tarjeta de usuario (jefe de taller) -> abre perfil al hacer clic
+        userAvatarLabel = new Label("JT");
+        StackPane avatar = new StackPane(userAvatarLabel);
         avatar.getStyleClass().add("user-avatar");
 
-        Label name = new Label("Jefe de Taller");
-        name.getStyleClass().add("user-name");
-        Label role = new Label("Acceso total");
-        role.getStyleClass().add("user-role");
-        VBox userText = new VBox(0, name, role);
+        userNameLabel = new Label("Jefe de Taller");
+        userNameLabel.getStyleClass().add("user-name");
+        userRoleLabel = new Label("Acceso total");
+        userRoleLabel.getStyleClass().add("user-role");
+        VBox userText = new VBox(0, userNameLabel, userRoleLabel);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         HBox userCard = new HBox(10, avatar, userText, spacer);
-        userCard.getStyleClass().add("user-card");
+        userCard.getStyleClass().addAll("user-card", "user-card-clickable");
         userCard.setAlignment(Pos.CENTER_LEFT);
+        userCard.setCursor(Cursor.HAND);
+        userCard.setOnMouseClicked(e -> onNavigate.accept("perfil"));
+        Animations.attachPressBounce(userCard);
+        refreshUserCard();
 
         // boton cerrar sesion
         var logoutIcon = Icons.logout();
@@ -219,5 +230,37 @@ public class Sidebar extends VBox {
 
         footer.getChildren().addAll(userCard, logoutBtn);
         getChildren().add(footer);
+    }
+
+    /** Actualiza nombre e iniciales del jefe desde GET /api/empleado. */
+    public void refreshUserCard() {
+        Models.Empleado jefe = ApiService.jefeDeTaller();
+        if (jefe == null) {
+            userAvatarLabel.setText("JT");
+            userNameLabel.setText("Jefe de Taller");
+            userRoleLabel.setText("Sin datos en API");
+            return;
+        }
+        userAvatarLabel.setText(iniciales(jefe.nombreCompleto()));
+        String nombre = jefe.nombreCompleto();
+        userNameLabel.setText(nombre == null || nombre.isBlank() ? "Jefe de Taller" : nombre);
+        String rol = jefe.puesto();
+        if (rol == null || rol.isBlank()) {
+            rol = jefe.rol();
+        }
+        userRoleLabel.setText(rol == null || rol.isBlank() ? "Acceso total" : rol);
+    }
+
+    private static String iniciales(String nombreCompleto) {
+        if (nombreCompleto == null || nombreCompleto.isBlank()) {
+            return "JT";
+        }
+        String[] partes = nombreCompleto.trim().split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        sb.append(Character.toUpperCase(partes[0].charAt(0)));
+        if (partes.length > 1) {
+            sb.append(Character.toUpperCase(partes[1].charAt(0)));
+        }
+        return sb.toString();
     }
 }

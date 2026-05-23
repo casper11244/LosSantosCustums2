@@ -30,8 +30,9 @@ public final class ApiConfig {
     private static final String KEY_SCHEME   = "api.scheme";
     private static final String KEY_USER     = "api.basic.user";
     private static final String KEY_PASS     = "api.basic.pass";
-    private static final String KEY_THEME    = "ui.theme";
-    private static final String KEY_PREFIX   = "api.prefix";
+    private static final String KEY_THEME      = "ui.theme";
+    private static final String KEY_PREFIX     = "api.prefix";
+    private static final String KEY_EMPLEADO   = "session.empleadoId";
 
     // ---- Valores por defecto solicitados ----
     private static final String DEFAULT_HOST   = "192.168.191.15:8080";
@@ -148,6 +149,22 @@ public final class ApiConfig {
 
     public void setTheme(AppTheme theme) {
         PREFS.put(KEY_THEME, theme.name());
+    }
+
+    // =====================================================================
+    //  JEFE DE TALLER (perfil en sidebar)
+    // =====================================================================
+
+    /**
+     * ID del empleado del jefe de taller. {@code -1} = detectar automaticamente
+     * por rol/puesto en GET /api/empleado.
+     */
+    public int getEmpleadoId() {
+        return PREFS.getInt(KEY_EMPLEADO, -1);
+    }
+
+    public void setEmpleadoId(int empleadoId) {
+        PREFS.putInt(KEY_EMPLEADO, empleadoId);
     }
 
     // =====================================================================

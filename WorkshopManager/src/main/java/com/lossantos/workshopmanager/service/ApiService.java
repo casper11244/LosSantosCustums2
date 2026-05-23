@@ -177,6 +177,70 @@ public final class ApiService {
         return fetchList(ApiResource.EMPLEADO, new TypeReference<>() {});
     }
 
+    /**
+     * Empleado del jefe de taller para la tarjeta de usuario y la vista de perfil.
+     * Usa {@link com.lossantos.workshopmanager.config.ApiConfig#getEmpleadoId()} si
+     * esta configurado; si no, busca por rol/puesto en la lista de empleados.
+     */
+    public static Models.Empleado jefeDeTaller() {
+        int configuredId = ApiConfig.getInstance().getEmpleadoId();
+        List<Models.Empleado> lista = empleados();
+        if (lista.isEmpty()) {
+            return null;
+        }
+        if (configuredId >= 1) {
+            for (Models.Empleado e : lista) {
+                if (e.idEmpleado() == configuredId) {
+                    return e;
+                }
+            }
+        }
+        for (Models.Empleado e : lista) {
+            if (esJefeDeTaller(e)) {
+                return e;
+            }
+        }
+        return lista.get(0);
+    }
+
+    /** Correo de acceso ligado al empleado (GET /api/autenticacion). */
+    public static String correoDeEmpleado(Models.Empleado empleado) {
+        if (empleado == null || empleado.idAutenticacion() == null) {
+            return null;
+        }
+        int idAuth = empleado.idAutenticacion();
+        List<Models.Autenticacion> cuentas =
+                fetchList(ApiResource.AUTENTICACION, new TypeReference<>() {});
+        for (Models.Autenticacion cuenta : cuentas) {
+            if (cuenta.idAutenticacion() == idAuth) {
+                return cuenta.email();
+            }
+        }
+        return null;
+    }
+
+    /** Nombre del taller asignado al empleado. */
+    public static String nombreTallerDeEmpleado(Models.Empleado empleado) {
+        if (empleado == null || empleado.idTaller() == null) {
+            return null;
+        }
+        int idTaller = empleado.idTaller();
+        for (Models.Taller taller : talleres()) {
+            if (taller.idTaller() == idTaller) {
+                return taller.nombre();
+            }
+        }
+        return "Taller #" + idTaller;
+    }
+
+    private static boolean esJefeDeTaller(Models.Empleado e) {
+        String rol = e.rol() == null ? "" : e.rol().toLowerCase().trim();
+        String puesto = e.puesto() == null ? "" : e.puesto().toLowerCase().trim();
+        return rol.contains("jefe") || rol.contains("gerente")
+                || rol.equals("admin") || rol.equals("administrador")
+                || puesto.contains("jefe");
+    }
+
     public static List<Models.Mecanico> mecanicos() {
         return fetchList(ApiResource.MECANICO, new TypeReference<>() {});
     }

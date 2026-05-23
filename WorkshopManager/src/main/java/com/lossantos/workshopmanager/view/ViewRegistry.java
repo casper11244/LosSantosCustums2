@@ -56,6 +56,7 @@ public final class ViewRegistry {
             case "tipo-pago"        -> ViewRegistry::tipoPagoView;
             case "metodo"           -> ViewRegistry::metodoView;
             case "ajustes"          -> SettingsView::build;
+            case "perfil"           -> ProfileView::build;
             default                 -> null;
         };
     }

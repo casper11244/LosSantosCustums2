@@ -76,6 +76,9 @@ public class MainView {
         Region view = supplier.get();
 
         topBar.setSectionTitle(titleFor(viewId));
+        if ("perfil".equals(viewId)) {
+            sidebar.refreshUserCard();
+        }
 
         if (contentArea.getChildren().isEmpty()) {
             contentArea.getChildren().add(view);
@@ -111,6 +114,7 @@ public class MainView {
             case "marcas"           -> "Marcas";
             case "categorias"       -> "Categorias";
             case "ajustes"          -> "Ajustes";
+            case "perfil"           -> "Mi Perfil";
             default                 -> "WorkshopManager";
         };
     }
