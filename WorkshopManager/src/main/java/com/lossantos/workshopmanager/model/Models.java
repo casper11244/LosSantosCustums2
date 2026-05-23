@@ -221,15 +221,7 @@ public final class Models {
     //  ENTRADA DE CATALOGO simple (marca, modelo, estado, etc.)
     // ===================================================================
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record CatalogoItem(
-            @JsonAlias({"id", "id_marca", "idMarca", "id_categoria", "idCategoria",
-                        "id_tipo_servicio", "idTipoServicio", "id_estado", "idEstado",
-                        "id_estado_cita", "idEstadoCita", "id_estado_servicio", "idEstadoServicio",
-                        "id_estado_pago", "idEstadoPago", "id_tipo_pago", "idTipoPago",
-                        "id_metodo", "idMetodo", "id_rol", "idRol", "id_puesto", "idPuesto"})
-            String id,
-            @JsonAlias({"nombre", "nombre_estado", "nombreEstado", "descripcion"})
-            String nombre) { }
+    public record CatalogoItem(String id, String nombre) { }
 
     // ---- util interno ----
     private static String safe(String s) {

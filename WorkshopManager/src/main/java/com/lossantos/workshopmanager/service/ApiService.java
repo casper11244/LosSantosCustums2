@@ -57,6 +57,7 @@ public final class ApiService {
         // Deserializador personalizado para Vehiculo (campos variables del API)
         SimpleModule module = new SimpleModule();
         module.addDeserializer(Models.Vehiculo.class, new VehiculoDeserializer());
+        module.addDeserializer(Models.CatalogoItem.class, new CatalogoItemDeserializer());
         MAPPER.registerModule(module);
     }
 
@@ -199,6 +200,10 @@ public final class ApiService {
 
     public static List<Models.CatalogoItem> roles() {
         return catalogo(ApiResource.ROL);
+    }
+
+    public static List<Models.CatalogoItem> puestos() {
+        return catalogo(ApiResource.PUESTO);
     }
 
     // =====================================================================
