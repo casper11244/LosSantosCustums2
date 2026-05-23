@@ -677,8 +677,9 @@
 .form-input:focused {
     -fx-border-color: -c-accent;
 }
-/* TextArea interior */
-.form-input .content {
+/* TextArea / TextField interior (no aplica a ComboBox) */
+.text-field.form-input .content,
+.text-area.form-input .content {
     -fx-background-color: -c-input;
     -fx-background-radius: 9;
 }
@@ -686,23 +687,108 @@
 .form-input .scroll-pane .viewport {
     -fx-background-color: transparent;
 }
-/* ComboBox */
-.form-input.combo-box .list-cell {
-    -fx-text-fill: -c-text;
+/* ComboBox en formularios */
+.form-combo.combo-box {
     -fx-background-color: -c-input;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 9;
+    -fx-background-radius: 9;
+    -fx-border-width: 1;
+    -fx-padding: 2 4 2 8;
 }
-.form-input.combo-box .arrow,
-.form-input .arrow-button {
-    -fx-background-color: transparent;
+.form-combo.combo-box:focused {
+    -fx-border-color: -c-accent;
 }
-.form-input.combo-box-popup .list-view {
+.form-combo.combo-box > .list-cell {
+    -fx-background-color: -c-input;
+    -fx-text-fill: -c-text;
+    -fx-font-size: 13px;
+    -fx-padding: 6 8 6 8;
+}
+.form-combo.combo-box > .list-cell:filled:hover,
+.form-combo.combo-box > .list-cell:filled:selected,
+.form-combo.combo-box > .list-cell:filled:focused:selected {
+    -fx-background-color: -c-input;
+    -fx-text-fill: -c-text;
+}
+.form-combo.combo-box .arrow-button {
+    -fx-background-color: -c-accent-soft;
+    -fx-background-radius: 0 8 8 0;
+    -fx-padding: 0 10 0 10;
+}
+.form-combo.combo-box .arrow-button:hover {
+    -fx-background-color: -c-accent;
+}
+.form-combo.combo-box .arrow-button .arrow {
+    -fx-background-color: -c-text;
+}
+/* Lista desplegable del ComboBox */
+.combo-box-popup > .list-view {
     -fx-background-color: -c-card;
     -fx-border-color: -c-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 4;
+}
+.combo-box-popup > .list-view .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -c-text;
+    -fx-font-size: 13px;
+    -fx-padding: 8 12 8 12;
+}
+.combo-box-popup > .list-view .list-cell:filled:hover {
+    -fx-background-color: -c-row-hover;
+    -fx-text-fill: -c-text;
+}
+.combo-box-popup > .list-view .list-cell:filled:selected {
+    -fx-background-color: -c-accent-soft;
+    -fx-text-fill: -c-text;
 }
 /* DatePicker */
 .form-input.date-picker .arrow-button {
     -fx-background-color: -c-accent-soft;
     -fx-background-radius: 0 9 9 0;
+}
+
+/* Fecha y hora (calendario + spinners hora/minuto) */
+.form-datetime {
+    -fx-spacing: 0;
+}
+.form-datetime-time-row {
+    -fx-alignment: center-left;
+}
+.form-datetime-part-label {
+    -fx-text-fill: -c-text-dim;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.form-datetime-spinner {
+    -fx-background-color: -c-input;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 9;
+    -fx-border-width: 1;
+}
+.form-datetime-spinner .text-field {
+    -fx-background-color: -c-input;
+    -fx-text-fill: -c-text;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-padding: 8 6 8 6;
+}
+.form-datetime-spinner .increment-arrow-button,
+.form-datetime-spinner .decrement-arrow-button {
+    -fx-background-color: -c-accent-soft;
+    -fx-background-radius: 6;
+    -fx-padding: 6 8 6 8;
+}
+.form-datetime-spinner .increment-arrow-button:hover,
+.form-datetime-spinner .decrement-arrow-button:hover {
+    -fx-background-color: -c-accent;
+}
+.form-datetime-spinner .increment-arrow-button .increment-arrow,
+.form-datetime-spinner .decrement-arrow-button .decrement-arrow {
+    -fx-background-color: -c-text;
 }
 .form-checkbox {
     -fx-text-fill: -c-text;

@@ -48,7 +48,7 @@ public final class ProveedorFormBuilder {
         fb.text("email", "Email",
                 p == null ? null : p.correo(), "Ej: ventas@proveedor.com").required();
         fb.integer("idTaller", "ID Taller",
-                p == null ? 1 : p.idTaller(), "Ej: 1").required();
+                p == null ? 1 : FormBuilder.coalesce(p.idTaller(), 1), "Ej: 1").required();
         return fb;
     }
 }

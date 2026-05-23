@@ -197,6 +197,10 @@ public final class ApiService {
         return catalogo(ApiResource.MARCA);
     }
 
+    public static List<Models.CatalogoItem> roles() {
+        return catalogo(ApiResource.ROL);
+    }
+
     // =====================================================================
     //  ESCRITURA GENERICA
     // =====================================================================

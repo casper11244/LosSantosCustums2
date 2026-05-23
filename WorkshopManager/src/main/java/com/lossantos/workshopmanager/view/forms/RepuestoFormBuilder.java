@@ -53,7 +53,7 @@ public final class RepuestoFormBuilder {
         fb.integer("idProveedor", "ID Proveedor",
                 r == null ? null : r.idProveedor(), "Ej: 1").required();
         fb.integer("idTaller", "ID Taller",
-                r == null ? 1 : r.idTaller(), "Ej: 1").required();
+                r == null ? 1 : FormBuilder.coalesce(r.idTaller(), 1), "Ej: 1").required();
         return fb;
     }
 }
