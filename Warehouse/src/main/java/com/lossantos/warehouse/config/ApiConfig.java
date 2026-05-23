@@ -15,9 +15,8 @@ import java.util.prefs.Preferences;
  * por si la API cambia rutas en el futuro. Todo se persiste con
  * {@link Preferences} (no requiere base de datos).</p>
  *
- * <p><b>NOTA:</b> en esta entrega la aplicacion es <b>pura interfaz</b>. La
- * configuracion se guarda y se lee, pero NO se realiza ninguna llamada HTTP
- * real: los datos provienen de {@code MockDataProvider}.</p>
+ * <p>La configuracion se persiste aqui y la capa {@code service} la usa para
+ * armar las URLs y la autenticacion de cada peticion HTTP.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
  * @version 2.0.0
@@ -50,12 +49,6 @@ public final class ApiConfig {
 
     /** Taller por defecto sobre el que opera el rol Almacen. */
     private static final int DEFAULT_TALLER = 1;
-
-    /**
-     * Bandera global para alternar entre datos simulados y la API real.
-     * Mientras sea {@code true} la app NO realiza peticiones HTTP.
-     */
-    public static final boolean USE_MOCK_DATA = false;
 
     /** Tiempo de espera de conexion, en segundos. */
     public static final int TIMEOUT_SECONDS = 15;

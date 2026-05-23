@@ -5,8 +5,8 @@ de taller **WorkshopManager** de *Los Santos Customs*.
 
 > **Estado del proyecto:** interfaz **conectada a la API REST**. La capa
 > `service` realiza peticiones HTTP reales (GET/POST/PATCH/DELETE) contra la
-> API de Santos Customs. Si el servidor no responde, las lecturas usan datos
-> simulados de respaldo para que la interfaz nunca quede en blanco.
+> API de Santos Customs. Si el servidor no responde, las tablas quedan vacias
+> hasta que la conexion este disponible.
 
 ---
 
@@ -86,9 +86,10 @@ Warehouse/
     │   ├── app/          → Launcher y clase Application
     │   ├── config/       → ApiConfig, ApiResource, AppTheme
     │   ├── model/        → Records del dominio (Models)
-    │   ├── service/      → Capa de servicio (lista para la API)
+    │   ├── service/      → Capa de servicio (API REST)
     │   │   ├── ApiService.java        → fachada de datos
-    │   │   └── MockDataProvider.java  → datos simulados
+    │   │   ├── ApiHttpClient.java     → cliente HTTP
+    │   │   └── ApiMapper.java         → mapeo JSON → dominio
     │   ├── util/         → Icons, Animations, ApiEventBus, ThemeManager
     │   └── view/
     │       ├── components/  → PageFactory, WarehouseSidebar, NavGroup,
@@ -119,7 +120,6 @@ Arquitectura de la capa de datos:
 | `ApiHttpClient`  | Peticiones HTTP (GET/POST/PATCH/DELETE), Basic Auth, errores |
 | `ApiMapper`      | Traduce el JSON de la API a los `record` del dominio |
 | `ApiService`     | Fachada que consumen las vistas (lectura + escritura) |
-| `MockDataProvider` | Datos simulados de respaldo si el servidor no responde |
 
 Configuración desde la pantalla de **Ajustes** (se persiste sola):
 
@@ -128,9 +128,6 @@ Configuración desde la pantalla de **Ajustes** (se persiste sola):
 2. **ID del taller** — la API exige `idTaller` al crear repuestos,
    proveedores y movimientos; aquí se define el taller del almacén.
 3. **Basic Auth** — usuario y contraseña enviados en cada petición.
-
-Para volver al modo sin servidor (datos simulados), poner
-`USE_MOCK_DATA = true` en `config/ApiConfig.java`.
 
 Endpoints usados por el rol Almacén:
 `/api/repuesto`, `/api/proveedor`, `/api/categoria`,

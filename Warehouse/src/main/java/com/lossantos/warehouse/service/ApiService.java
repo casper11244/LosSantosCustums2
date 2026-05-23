@@ -1,11 +1,11 @@
 package com.lossantos.warehouse.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.lossantos.warehouse.config.ApiConfig;
 import com.lossantos.warehouse.config.ApiResource;
 import com.lossantos.warehouse.model.Models;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -14,18 +14,15 @@ import java.util.function.Function;
  * Capa de servicio del Almacen: fachada unica de acceso a datos.
  *
  * <p>Todas las vistas consumen esta clase, nunca el servidor directamente.
- * Cuando {@link ApiConfig#USE_MOCK_DATA} es {@code false} (modo produccion),
- * las consultas y operaciones de escritura viajan por HTTP real a la API de
- * Santos Customs a traves de {@link ApiHttpClient}. Cuando es {@code true},
- * se resuelven con {@link MockDataProvider} para trabajar sin servidor.</p>
+ * Las consultas y operaciones de escritura viajan por HTTP a la API de
+ * Santos Customs a traves de {@link ApiHttpClient}.</p>
  *
- * <p>Si la API falla (servidor caido, IP incorrecta, etc.) las consultas de
- * lectura caen automaticamente a los datos simulados para que la interfaz
- * nunca quede en blanco; las operaciones de escritura si propagan el error
- * para que el usuario sepa que no se guardo.</p>
+ * <p>Si la API no responde en una lectura, se devuelve una lista vacia y el
+ * error se registra en consola; las operaciones de escritura propagan el
+ * error para que el usuario sepa que no se guardo.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
- * @version 3.0.0
+ * @version 3.1.0
  */
 public final class ApiService {
 
@@ -38,53 +35,50 @@ public final class ApiService {
     // ════════════════════════════════════════════════════════════════
 
     /**
-     * Devuelve todos los repuestos del inventario.
+     * Devuelve todos los repuestos del inventario desde la API.
      *
-     * @return lista de repuestos (de la API o, si falla, del mock)
+     * @return lista de repuestos; vacia si la API falla
      */
     public static List<Models.Repuesto> repuestos() {
-        return fetchList(ApiResource.REPUESTO, ApiMapper::repuesto,
-                MockDataProvider::repuestos);
+        return fetchList(ApiResource.REPUESTO, ApiMapper::repuesto);
     }
 
     /**
-     * Devuelve todos los proveedores registrados.
+     * Devuelve todos los proveedores registrados desde la API.
      *
-     * @return lista de proveedores (de la API o, si falla, del mock)
+     * @return lista de proveedores; vacia si la API falla
      */
     public static List<Models.Proveedor> proveedores() {
-        return fetchList(ApiResource.PROVEEDOR, ApiMapper::proveedor,
-                MockDataProvider::proveedores);
+        return fetchList(ApiResource.PROVEEDOR, ApiMapper::proveedor);
     }
 
     /**
-     * Devuelve todas las categorias de repuestos.
+     * Devuelve todas las categorias de repuestos desde la API.
      *
-     * @return lista de categorias (de la API o, si falla, del mock)
+     * @return lista de categorias; vacia si la API falla
      */
     public static List<Models.Categoria> categorias() {
-        return fetchList(ApiResource.CATEGORIA, ApiMapper::categoria,
-                MockDataProvider::categorias);
+        return fetchList(ApiResource.CATEGORIA, ApiMapper::categoria);
     }
 
     /**
-     * Devuelve todos los movimientos de inventario.
+     * Devuelve todos los movimientos de inventario desde la API.
      *
-     * @return lista de movimientos (de la API o, si falla, del mock)
+     * @return lista de movimientos; vacia si la API falla
      */
     public static List<Models.MovimientoInventario> movimientos() {
         return fetchList(ApiResource.MOVIMIENTO_INVENTARIO,
-                ApiMapper::movimiento, MockDataProvider::movimientos);
+                ApiMapper::movimiento);
     }
 
     /**
-     * Devuelve el historial de inventario.
+     * Devuelve el historial de inventario desde la API.
      *
-     * @return lista de registros de historial (de la API o del mock)
+     * @return lista de registros de historial; vacia si la API falla
      */
     public static List<Models.HistorialInventario> historial() {
         return fetchList(ApiResource.HISTORIAL_INVENTARIO,
-                ApiMapper::historial, MockDataProvider::historial);
+                ApiMapper::historial);
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -96,14 +90,10 @@ public final class ApiService {
      *
      * @param resource recurso REST destino
      * @param data     datos del nuevo registro (cuerpo JSON)
-     * @throws ApiHttpClient.ApiException si la API esta activa y falla
+     * @throws ApiHttpClient.ApiException si la API falla
      */
     public static void create(ApiResource resource,
                               Map<String, Object> data) {
-        if (ApiConfig.USE_MOCK_DATA) {
-            logMock("POST", resource);
-            return;
-        }
         ApiHttpClient.post(resource, data);
     }
 
@@ -113,14 +103,10 @@ public final class ApiService {
      * @param resource recurso REST destino
      * @param id       identificador del registro a actualizar
      * @param data     campos a modificar
-     * @throws ApiHttpClient.ApiException si la API esta activa y falla
+     * @throws ApiHttpClient.ApiException si la API falla
      */
     public static void update(ApiResource resource, Object id,
                               Map<String, Object> data) {
-        if (ApiConfig.USE_MOCK_DATA) {
-            logMock("PATCH", resource);
-            return;
-        }
         ApiHttpClient.patch(resource, id, data);
     }
 
@@ -129,13 +115,9 @@ public final class ApiService {
      *
      * @param resource recurso REST destino
      * @param id       identificador del registro a eliminar
-     * @throws ApiHttpClient.ApiException si la API esta activa y falla
+     * @throws ApiHttpClient.ApiException si la API falla
      */
     public static void delete(ApiResource resource, Object id) {
-        if (ApiConfig.USE_MOCK_DATA) {
-            logMock("DELETE", resource);
-            return;
-        }
         ApiHttpClient.delete(resource, id);
     }
 
@@ -149,13 +131,9 @@ public final class ApiService {
      * <p>Intenta un {@code GET} al recurso de repuestos. Util para el
      * indicador de estado del servidor en la barra superior.</p>
      *
-     * @return {@code true} si la API respondio; {@code false} en caso
-     *         contrario o si la app esta en modo mock
+     * @return {@code true} si la API respondio; {@code false} en caso contrario
      */
     public static boolean isApiOnline() {
-        if (ApiConfig.USE_MOCK_DATA) {
-            return false;
-        }
         try {
             ApiHttpClient.getTree(ApiResource.REPUESTO);
             return true;
@@ -170,21 +148,15 @@ public final class ApiService {
 
     /**
      * Realiza un {@code GET} a un recurso y mapea la respuesta a una lista de
-     * objetos del dominio. Si la API falla, devuelve los datos simulados.
+     * objetos del dominio.
      *
      * @param resource recurso REST a consultar
      * @param mapper   funcion que convierte cada nodo JSON en un objeto
-     * @param fallback proveedor de datos simulados de respaldo
      * @param <T>      tipo de objeto del dominio
-     * @return lista de objetos
+     * @return lista de objetos; vacia si la API falla
      */
     private static <T> List<T> fetchList(ApiResource resource,
-                                         Function<JsonNode, T> mapper,
-                                         java.util.function.Supplier<List<T>>
-                                                 fallback) {
-        if (ApiConfig.USE_MOCK_DATA) {
-            return fallback.get();
-        }
+                                         Function<JsonNode, T> mapper) {
         try {
             JsonNode root = ApiHttpClient.getTree(resource);
             JsonNode array = extractArray(root);
@@ -197,9 +169,8 @@ public final class ApiService {
             return resultado;
         } catch (Exception ex) {
             System.err.println("[ApiService] Fallo GET "
-                    + resource.fullUrl() + " -> usando datos locales. "
-                    + ex.getMessage());
-            return fallback.get();
+                    + resource.fullUrl() + ": " + ex.getMessage());
+            return Collections.emptyList();
         }
     }
 
@@ -227,18 +198,5 @@ public final class ApiService {
             }
         }
         return null;
-    }
-
-    /**
-     * Registra en consola que una operacion se omitio por estar en modo
-     * mock (sin servidor).
-     *
-     * @param metodo   metodo HTTP simulado
-     * @param resource recurso destino
-     */
-    private static void logMock(String metodo, ApiResource resource) {
-        System.out.println("[ApiService] " + metodo + " "
-                + resource.fullUrl()
-                + " -> modo mock, no se envio al servidor.");
     }
 }

@@ -31,6 +31,10 @@ public class FormDialog {
     private boolean submitted = false;
 
     public FormDialog(String title, Region formContent, OnSubmit onSubmit) {
+        this(title, formContent, onSubmit, "Guardar");
+    }
+
+    public FormDialog(String title, Region formContent, OnSubmit onSubmit, String submitLabel) {
         this.stage = new Stage();
         stage.initModality(Modality.APPLICATION_MODAL);
         stage.setTitle(title);
@@ -60,7 +64,7 @@ public class FormDialog {
         cancelBtn.getStyleClass().addAll("btn", "btn-ghost");
         cancelBtn.setOnAction(e -> stage.close());
 
-        Button submitBtn = new Button("Guardar");
+        Button submitBtn = new Button(submitLabel == null || submitLabel.isBlank() ? "Guardar" : submitLabel);
         submitBtn.getStyleClass().addAll("btn", "btn-primary");
         submitBtn.setDefaultButton(true);
         submitBtn.setOnAction(e -> {

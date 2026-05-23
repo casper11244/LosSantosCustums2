@@ -14,8 +14,8 @@ import javafx.stage.Stage;
  * contenedor {@link WarehouseMainView} y registra la escena en el gestor de
  * temas.</p>
  *
- * <p><b>Alcance actual:</b> esta version es <b>solo interfaz</b>. Trabaja con
- * datos simulados y no realiza peticiones a la API.</p>
+ * <p>Los datos del inventario se obtienen de la API REST configurada en
+ * Ajustes ({@code ApiConfig}).</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
  * @version 1.0.0

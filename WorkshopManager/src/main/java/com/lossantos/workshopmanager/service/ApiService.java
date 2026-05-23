@@ -1,6 +1,7 @@
 package com.lossantos.workshopmanager.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -268,6 +269,29 @@ public final class ApiService {
         } catch (Exception ex) {
             return ApiResult.failure(0, null, "Error inesperado: " + ex.getMessage());
         }
+    }
+
+    /**
+     * Extrae un entero del cuerpo JSON de una respuesta POST (ej. idAutenticacion).
+     * Prueba el nombre indicado y variantes snake_case.
+     */
+    public static Integer parseIntField(String jsonBody, String fieldName) {
+        if (jsonBody == null || jsonBody.isBlank() || fieldName == null || fieldName.isBlank()) {
+            return null;
+        }
+        try {
+            JsonNode node = MAPPER.readTree(jsonBody);
+            if (node.has(fieldName)) {
+                return node.get(fieldName).asInt();
+            }
+            String snake = fieldName.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase();
+            if (!snake.equals(fieldName) && node.has(snake)) {
+                return node.get(snake).asInt();
+            }
+        } catch (Exception ex) {
+            System.err.println("ApiService: no se pudo leer " + fieldName + " -> " + ex.getMessage());
+        }
+        return null;
     }
 
     /** Envia una peticion con cuerpo JSON usando el metodo indicado. */
