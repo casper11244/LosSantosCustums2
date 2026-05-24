@@ -15,9 +15,7 @@ import java.util.prefs.Preferences;
  * por si la API cambia rutas en el futuro. Todo se persiste con
  * {@link Preferences} (no requiere base de datos).</p>
  *
- * <p><b>NOTA:</b> en esta entrega la aplicacion es <b>pura interfaz</b>. La
- * configuracion se guarda y se lee, pero NO se realiza ninguna llamada HTTP
- * real: los datos provienen de {@code MockDataProvider}.</p>
+ * <p><b>NOTA:</b> en esta entrega la aplicacion puede conectarse a la API real. Si la API no responde, algunas vistas usan datos de respaldo para no romper la interfaz.</p>
  *
  * @author Los Santos Customs - Equipo de Desarrollo
  * @version 2.0.0
@@ -41,7 +39,7 @@ public final class ApiConfig {
     private static final String KEY_ANIM   = "ui.animations";
 
     // ---- Valores por defecto ----
-    private static final String DEFAULT_HOST   = "192.168.191.15:8080";
+    private static final String DEFAULT_HOST   = "192.168.191.221:8080";
     private static final String DEFAULT_SCHEME = "http";
     private static final String DEFAULT_USER   = "admin";
     private static final String DEFAULT_PASS   = "tese2026";
@@ -51,7 +49,7 @@ public final class ApiConfig {
      * Bandera global para alternar entre datos simulados y la API real.
      * Mientras sea {@code true} la app NO realiza peticiones HTTP.
      */
-    public static final boolean USE_MOCK_DATA = true;
+    public static final boolean USE_MOCK_DATA = false;
 
     /** Tiempo de espera de conexion, en segundos. */
     public static final int TIMEOUT_SECONDS = 15;

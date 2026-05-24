@@ -750,6 +750,32 @@
 .dialog-body {
     -fx-padding: 20 24 20 24;
 }
+
+.dialog-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+.dialog-scroll > .viewport {
+    -fx-background-color: -c-card;
+}
+.dialog-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 12;
+}
+.dialog-scroll .scroll-bar:vertical .track {
+    -fx-background-color: transparent;
+}
+.dialog-scroll .scroll-bar:vertical .thumb {
+    -fx-background-color: -c-text-muted;
+    -fx-background-radius: 10;
+}
+.dialog-scroll .scroll-bar:vertical .increment-button,
+.dialog-scroll .scroll-bar:vertical .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
 .dialog-actions {
     -fx-padding: 12 24 20 24;
     -fx-alignment: center-right;

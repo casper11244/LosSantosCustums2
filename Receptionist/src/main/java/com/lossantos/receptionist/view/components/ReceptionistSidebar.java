@@ -1,6 +1,5 @@
 package com.lossantos.receptionist.view.components;
 
-import com.lossantos.receptionist.session.UserSession;
 import com.lossantos.receptionist.util.Animations;
 import com.lossantos.receptionist.util.Icons;
 import javafx.geometry.Insets;
@@ -135,9 +134,21 @@ public class ReceptionistSidebar extends VBox {
                 Icons.calendar(), "Citas"));
         nav.getChildren().add(atencion);
 
-        // --- Item: servicios (consulta) ---
-        nav.getChildren().add(simpleItem("servicios",
+        // --- Seccion: operacion y seguimiento ---
+        nav.getChildren().add(sectionLabel("OPERACION"));
+
+        NavGroup operacion = new NavGroup(Icons.wrench(), "Seguimiento");
+        operacion.addItem(subItem("servicios",
                 Icons.wrench(), "Servicios"));
+        operacion.addItem(subItem("historial",
+                Icons.history(), "Historial Vehiculo"));
+        operacion.addItem(subItem("mecanicos",
+                Icons.mechanic(), "Mecanicos"));
+        operacion.addItem(subItem("inventario",
+                Icons.inventory(), "Inventario"));
+        operacion.addItem(subItem("talleres",
+                Icons.shop(), "Talleres"));
+        nav.getChildren().add(operacion);
 
         // --- Seccion: cobros ---
         nav.getChildren().add(sectionLabel("COBROS"));
@@ -240,20 +251,13 @@ public class ReceptionistSidebar extends VBox {
         footer.getStyleClass().add("sidebar-footer");
         footer.setPadding(new Insets(12));
 
-        String iniciales = UserSession.tieneEmpleado()
-                ? UserSession.iniciales() : "RC";
-        String nombre = UserSession.tieneEmpleado()
-                ? UserSession.nombreCompleto() : "Recepcionista";
-        String rolTxt = UserSession.tieneEmpleado()
-                ? "Empleado #" + UserSession.idEmpleado()
-                : "Sin sesion de login";
-
-        StackPane avatar = new StackPane(new Label(iniciales));
+        // Tarjeta de usuario (recepcionista actual)
+        StackPane avatar = new StackPane(new Label("DN"));
         avatar.getStyleClass().add("user-avatar");
 
-        Label name = new Label(nombre);
+        Label name = new Label("Diana Nunez");
         name.getStyleClass().add("user-name");
-        Label role = new Label(rolTxt);
+        Label role = new Label("Recepcionista");
         role.getStyleClass().add("user-role");
         VBox userText = new VBox(0, name, role);
 

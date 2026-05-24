@@ -139,4 +139,87 @@ public final class MockDataProvider {
                 "Los Santos Customs"));
         return lista;
     }
+
+    // ════════════════════════════════════════════════════════════════
+    // MECANICOS
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * @return lista simulada de mecanicos disponibles para consulta
+     */
+    public static List<Models.Mecanico> mecanicos() {
+        List<Models.Mecanico> lista = new ArrayList<>();
+        lista.add(new Models.Mecanico(1, "Luis Martinez Gomez",
+                "Motores a gasolina", "ASE Master Technician", true));
+        lista.add(new Models.Mecanico(2, "Roberto Sanchez Diaz",
+                "Frenos y suspension", "Certificacion Bosch", true));
+        lista.add(new Models.Mecanico(3, "Elena Vargas Ruiz",
+                "Sistema electrico", "Diagnostico automotriz", false));
+        return lista;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // REPUESTOS / INVENTARIO
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * @return lista simulada de repuestos de inventario
+     */
+    public static List<Models.Repuesto> repuestos() {
+        List<Models.Repuesto> lista = new ArrayList<>();
+        lista.add(new Models.Repuesto(1, "Aceite de motor 5W30",
+                "Mobil", 350.00, 20, 5, "MOB-5W30-4L",
+                "Autopartes Garcia"));
+        lista.add(new Models.Repuesto(2, "Filtro de aire premium",
+                "Bosch", 280.00, 15, 3, "BOSCH-AF1234",
+                "Autopartes Garcia"));
+        lista.add(new Models.Repuesto(3, "Balatas delanteras",
+                "Brembo", 950.00, 2, 4, "BRM-BD-778",
+                "Refacciones del Centro"));
+        lista.add(new Models.Repuesto(4, "Bateria 12V 600A",
+                "LTH", 2450.00, 0, 2, "LTH-600-12V",
+                "Energia Automotriz"));
+        return lista;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // TALLERES
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * @return lista simulada de talleres o sucursales
+     */
+    public static List<Models.Taller> talleres() {
+        List<Models.Taller> lista = new ArrayList<>();
+        lista.add(new Models.Taller(1,
+                "Los Santos Customs Sucursal Centro",
+                "LSC123456ABC", "Persona Moral",
+                "Av. Reforma 100, Centro, CDMX"));
+        lista.add(new Models.Taller(2,
+                "Los Santos Customs Sucursal Norte",
+                "LSN987654XYZ", "Persona Moral",
+                "Av. Norte 250, Industrial, CDMX"));
+        return lista;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // HISTORIAL DE VEHICULO
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * @return lista simulada de historial de servicios por vehiculo
+     */
+    public static List<Models.HistorialVehiculo> historialVehiculo() {
+        List<Models.HistorialVehiculo> lista = new ArrayList<>();
+        lista.add(new Models.HistorialVehiculo(1,
+                "Toyota Corolla 2022", "Juan Perez Lopez",
+                "Cambio de Aceite", "Completado", "2026-04-10",
+                "Cambio de aceite sintetico y filtro."));
+        lista.add(new Models.HistorialVehiculo(2,
+                "Toyota Corolla 2022", "Juan Perez Lopez",
+                "Frenos", "Entregado", "2026-03-02",
+                "Revision y ajuste de frenos delanteros."));
+        lista.add(new Models.HistorialVehiculo(3,
+                "Nissan Sentra 2021", "Maria Garcia Hernandez",
+                "Diagnostico", "Completado", "2026-05-05",
+                "Diagnostico general previo a reparacion."));
+        return lista;
+    }
+
 }

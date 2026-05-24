@@ -31,7 +31,7 @@ public enum ApiResource {
     CLIENTE     ("clientes",    "Clientes"),
 
     /** Vehiculos de los clientes. */
-    VEHICULO    ("vehiculos",   "Vehiculos"),
+    VEHICULO    ("vehiculo",    "Vehiculos"),
 
     /** Citas agendadas. */
     CITA        ("cita",        "Citas"),
@@ -43,7 +43,28 @@ public enum ApiResource {
     PAGO        ("pago",        "Pagos"),
 
     /** Facturacion de los pagos. */
-    FACTURACION ("facturacion", "Facturacion");
+    FACTURACION ("facturacion", "Facturacion"),
+
+    /** Mecanicos disponibles para asignacion e informacion al cliente. */
+    MECANICO    ("mecanico", "Mecanicos"),
+
+    /** Repuestos de inventario para consulta de disponibilidad. */
+    REPUESTO    ("repuesto", "Inventario"),
+
+    /** Talleres o sucursales disponibles. */
+    TALLER      ("taller", "Talleres"),
+
+    /** Historial de servicios de vehiculos. */
+    HISTORIAL_VEHICULO ("historial-vehiculo", "Historial Vehiculo"),
+
+    /** Catalogo de marcas de vehiculos. */
+    MARCA       ("marca",      "Marcas"),
+
+    /** Catalogo de modelos de vehiculos. */
+    MODELO      ("modelo",     "Modelos"),
+
+    /** Catalogo de categorias de vehiculos. */
+    CATEGORIA   ("categoria",  "Categorias");
 
     /** Clave corta del recurso (ultimo segmento de la URL). */
     private final String key;

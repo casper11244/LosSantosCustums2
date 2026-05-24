@@ -1,17 +1,12 @@
 package com.lossantos.receptionist.view;
 
-import com.lossantos.receptionist.session.LoginRelauncher;
 import com.lossantos.receptionist.util.Animations;
-import com.lossantos.receptionist.view.components.LogoutOverlay;
 import com.lossantos.receptionist.view.components.Notifier;
 import com.lossantos.receptionist.view.components.ReceptionistSidebar;
 import com.lossantos.receptionist.view.components.TopBar;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.animation.PauseTransition;
-import javafx.application.Platform;
-import javafx.util.Duration;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,10 +27,7 @@ import java.util.Map;
  */
 public class ReceptionistMainView {
 
-    /** Capa raiz: permite mostrar overlays encima de toda la interfaz. */
-    private final StackPane overlayHost = new StackPane();
-
-    /** Contenedor de la interfaz (menu, barra y contenido). */
+    /** Contenedor raiz de la interfaz. */
     private final BorderPane root = new BorderPane();
 
     /** Area central donde se muestra la vista activa. */
@@ -50,9 +42,6 @@ public class ReceptionistMainView {
     /** Cache de vistas ya construidas, indexadas por id de seccion. */
     private final Map<String, Region> cache = new HashMap<>();
 
-    /** Evita que el cierre de sesion se dispare dos veces. */
-    private boolean cerrandoSesion = false;
-
     /**
      * Construye el contenedor principal.
      */
@@ -64,7 +53,7 @@ public class ReceptionistMainView {
      * @return el nodo raiz de la interfaz, listo para una {@code Scene}
      */
     public Region getRoot() {
-        return overlayHost;
+        return root;
     }
 
     /**
@@ -80,8 +69,6 @@ public class ReceptionistMainView {
 
         root.setLeft(sidebar);
         root.setCenter(rightSide);
-
-        overlayHost.getChildren().add(root);
 
         sidebar.setOnNavigate(this::navigate);
         sidebar.setOnLogout(this::handleLogout);
@@ -117,41 +104,11 @@ public class ReceptionistMainView {
 
     /**
      * Gestiona el cierre de sesion del recepcionista.
-     *
-     * <p>Muestra una pantalla de espera a pantalla completa, vuelve a
-     * abrir la interfaz de Login como proceso nuevo y, una vez lanzada,
-     * cierra esta aplicacion. Asi el usuario nunca ve la pantalla vacia
-     * durante el "traslado" entre ventanas.</p>
      */
     private void handleLogout() {
-        if (cerrandoSesion) {
-            return;
-        }
-        cerrandoSesion = true;
-
-        // 1) Mostrar de inmediato la pantalla de espera
-        LogoutOverlay overlay = new LogoutOverlay("Cerrando sesion...");
-        overlayHost.getChildren().add(overlay);
-        overlay.playIn();
-
-        // 2) Dar un instante para que la animacion se vea, y relanzar
-        PauseTransition espera = new PauseTransition(Duration.millis(620));
-        espera.setOnFinished(ev -> {
-            overlay.setStatus("Abriendo la pantalla de inicio de sesion...");
-            LoginRelauncher.Result res = LoginRelauncher.relaunch();
-
-            if (res.ok()) {
-                PauseTransition cierre = new PauseTransition(
-                        Duration.millis(480));
-                cierre.setOnFinished(e -> Platform.exit());
-                cierre.play();
-            } else {
-                overlayHost.getChildren().remove(overlay);
-                cerrandoSesion = false;
-                Notifier.info("Cerrar sesion", res.message());
-            }
-        });
-        espera.play();
+        Notifier.info("Cerrar sesion",
+                "Funcion disponible cuando la API de autenticacion "
+                + "este conectada.");
     }
 
     /**
@@ -169,6 +126,10 @@ public class ReceptionistMainView {
             case "servicios"   -> "Servicios";
             case "pagos"       -> "Pagos";
             case "facturacion" -> "Facturacion";
+            case "mecanicos"   -> "Mecanicos";
+            case "inventario"  -> "Inventario";
+            case "talleres"    -> "Talleres";
+            case "historial"   -> "Historial de Vehiculo";
             case "perfil"      -> "Mi Perfil";
             case "ajustes"     -> "Ajustes";
             default            -> "Panel";

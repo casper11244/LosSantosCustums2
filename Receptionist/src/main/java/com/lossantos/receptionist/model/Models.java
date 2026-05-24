@@ -82,6 +82,42 @@ public final class Models {
         }
     }
 
+
+
+    // ════════════════════════════════════════════════════════════════
+    // CATALOGOS DE VEHICULOS
+    // Endpoints: /api/marca, /api/modelo, /api/categoria
+    // ════════════════════════════════════════════════════════════════
+
+    public record Marca(
+            int idMarca,
+            String nombre
+    ) {
+        @Override public String toString() { return nombre; }
+    }
+
+    public record Categoria(
+            int idCategoria,
+            String nombre
+    ) {
+        @Override public String toString() { return nombre; }
+    }
+
+    public record Modelo(
+            int idModelo,
+            String nombre,
+            int idMarca,
+            String marca,
+            int idCategoria,
+            String categoria
+    ) {
+        public String descripcion() {
+            String prefijo = marca == null || marca.isBlank() ? "" : marca + " ";
+            String sufijo = categoria == null || categoria.isBlank() ? "" : " (" + categoria + ")";
+            return (prefijo + nombre + sufijo).trim();
+        }
+    }
+
     // ════════════════════════════════════════════════════════════════
     // CITA  ->  cita de un vehiculo en el taller
     // Endpoint: /api/cita
@@ -183,4 +219,112 @@ public final class Models {
             String fecha,
             String taller
     ) { }
+
+    // ════════════════════════════════════════════════════════════════
+    // MECANICO  ->  disponibilidad para asignar o informar al cliente
+    // Endpoint: /api/mecanico
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * Mecanico registrado en el taller.
+     *
+     * @param idMecanico     identificador del mecanico
+     * @param nombreCompleto nombre del empleado mecanico
+     * @param especialidad   especialidad principal
+     * @param certificaciones certificaciones registradas
+     * @param disponible     disponibilidad actual
+     */
+    public record Mecanico(
+            int idMecanico,
+            String nombreCompleto,
+            String especialidad,
+            String certificaciones,
+            boolean disponible
+    ) {
+        /** @return texto legible de disponibilidad */
+        public String disponibilidadTexto() {
+            return disponible ? "Disponible" : "No disponible";
+        }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // REPUESTO  ->  inventario visible para recepcion
+    // Endpoint: /api/repuesto
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * Repuesto de inventario.
+     *
+     * @param idRepuesto       identificador del repuesto
+     * @param nombre           nombre del repuesto
+     * @param marca            marca comercial
+     * @param precioUnitario   precio de venta o referencia
+     * @param stock            existencias actuales
+     * @param minStock         stock minimo recomendado
+     * @param codigoFabricante codigo del fabricante
+     * @param proveedor        proveedor asociado
+     */
+    public record Repuesto(
+            int idRepuesto,
+            String nombre,
+            String marca,
+            double precioUnitario,
+            int stock,
+            int minStock,
+            String codigoFabricante,
+            String proveedor
+    ) {
+        /** @return estado de inventario para mostrarse en recepcion */
+        public String estadoStock() {
+            if (stock <= 0) {
+                return "Agotado";
+            }
+            return stock <= minStock ? "Stock bajo" : "Disponible";
+        }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // TALLER  ->  sucursales / puntos de atencion
+    // Endpoint: /api/taller
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * Taller o sucursal de atencion.
+     *
+     * @param idTaller      identificador del taller
+     * @param nombre        nombre comercial
+     * @param rfc           RFC del taller
+     * @param regimenFiscal regimen fiscal
+     * @param direccion     direccion legible
+     */
+    public record Taller(
+            int idTaller,
+            String nombre,
+            String rfc,
+            String regimenFiscal,
+            String direccion
+    ) { }
+
+    // ════════════════════════════════════════════════════════════════
+    // HISTORIAL VEHICULO  ->  historial de servicios por auto
+    // Endpoint: /api/historial-vehiculo
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * Registro de historial de servicio de un vehiculo.
+     *
+     * @param idHistorial          identificador del registro
+     * @param vehiculoDescripcion  vehiculo atendido
+     * @param clienteNombre        propietario del vehiculo
+     * @param tipoServicio         tipo de servicio realizado
+     * @param estadoServicio       estado del servicio
+     * @param fechaServicio        fecha del servicio
+     * @param observaciones        observaciones principales
+     */
+    public record HistorialVehiculo(
+            int idHistorial,
+            String vehiculoDescripcion,
+            String clienteNombre,
+            String tipoServicio,
+            String estadoServicio,
+            String fechaServicio,
+            String observaciones
+    ) { }
+
 }

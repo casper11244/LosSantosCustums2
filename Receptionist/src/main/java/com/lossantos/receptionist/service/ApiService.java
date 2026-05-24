@@ -1,162 +1,516 @@
 package com.lossantos.receptionist.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lossantos.receptionist.config.ApiConfig;
 import com.lossantos.receptionist.config.ApiResource;
 import com.lossantos.receptionist.model.Models;
 
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Capa de servicio del Recepcionista: fachada unica de acceso a datos.
- *
- * <p>Todas las vistas consumen esta clase, nunca la fuente de datos directa.
- * Mientras {@link ApiConfig#USE_MOCK_DATA} sea {@code true}, las consultas se
- * resuelven con {@link MockDataProvider}. Cuando la API este disponible solo
- * habra que implementar las llamadas HTTP aqui, sin tocar las vistas.</p>
- *
- * @author Los Santos Customs - Equipo de Desarrollo
- * @version 1.0.0
  */
 public final class ApiService {
 
-    private ApiService() {
-        // Clase de servicio estatica, no instanciable
-    }
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private static final HttpClient CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(ApiConfig.TIMEOUT_SECONDS))
+            .build();
+
+    private ApiService() { }
 
     // ════════════════════════════════════════════════════════════════
     // CONSULTAS (lectura)
     // ════════════════════════════════════════════════════════════════
 
-    /**
-     * Devuelve todos los clientes registrados.
-     *
-     * @return lista de clientes
-     */
     public static List<Models.Cliente> clientes() {
-        // TODO: cuando la API este conectada -> GET /api/clientes
-        return MockDataProvider.clientes();
+        if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.clientes();
+        try {
+            return getList(ApiResource.CLIENTE).stream()
+                    .map(ApiService::mapCliente)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.CLIENTE, ex);
+            return MockDataProvider.clientes();
+        }
     }
 
-    /**
-     * Devuelve todos los vehiculos registrados.
-     *
-     * @return lista de vehiculos
-     */
     public static List<Models.Vehiculo> vehiculos() {
-        // TODO: cuando la API este conectada -> GET /api/vehiculos
-        return MockDataProvider.vehiculos();
+        if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.vehiculos();
+        try {
+            return getList(ApiResource.VEHICULO).stream()
+                    .map(ApiService::mapVehiculo)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.VEHICULO, ex);
+            return MockDataProvider.vehiculos();
+        }
     }
 
-    /**
-     * Devuelve todas las citas agendadas.
-     *
-     * @return lista de citas
-     */
+    public static List<Models.Marca> marcas() {
+        if (ApiConfig.USE_MOCK_DATA) return Collections.emptyList();
+        try {
+            return getList(ApiResource.MARCA).stream()
+                    .map(ApiService::mapMarca)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.MARCA, ex);
+            return Collections.emptyList();
+        }
+    }
+
+    public static List<Models.Categoria> categorias() {
+        if (ApiConfig.USE_MOCK_DATA) return Collections.emptyList();
+        try {
+            return getList(ApiResource.CATEGORIA).stream()
+                    .map(ApiService::mapCategoria)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.CATEGORIA, ex);
+            return Collections.emptyList();
+        }
+    }
+
+    public static List<Models.Modelo> modelos() {
+        if (ApiConfig.USE_MOCK_DATA) return Collections.emptyList();
+        try {
+            return getList(ApiResource.MODELO).stream()
+                    .map(ApiService::mapModelo)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.MODELO, ex);
+            return Collections.emptyList();
+        }
+    }
+
     public static List<Models.Cita> citas() {
-        // TODO: cuando la API este conectada -> GET /api/cita
-        return MockDataProvider.citas();
+        if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.citas();
+        try {
+            return getList(ApiResource.CITA).stream()
+                    .map(ApiService::mapCita)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.CITA, ex);
+            return MockDataProvider.citas();
+        }
     }
 
-    /**
-     * Devuelve todos los servicios (solo lectura para recepcion).
-     *
-     * @return lista de servicios
-     */
     public static List<Models.Servicio> servicios() {
-        // TODO: cuando la API este conectada -> GET /api/servicio
-        return MockDataProvider.servicios();
+        if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.servicios();
+        try {
+            return getList(ApiResource.SERVICIO).stream()
+                    .map(ApiService::mapServicio)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.SERVICIO, ex);
+            return MockDataProvider.servicios();
+        }
     }
 
-    /**
-     * Devuelve todos los pagos registrados.
-     *
-     * @return lista de pagos
-     */
     public static List<Models.Pago> pagos() {
-        // TODO: cuando la API este conectada -> GET /api/pago
-        return MockDataProvider.pagos();
+        if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.pagos();
+        try {
+            return getList(ApiResource.PAGO).stream()
+                    .map(ApiService::mapPago)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.PAGO, ex);
+            return MockDataProvider.pagos();
+        }
     }
 
-    /**
-     * Devuelve todas las facturas generadas.
-     *
-     * @return lista de facturas
-     */
     public static List<Models.Facturacion> facturacion() {
-        // TODO: cuando la API este conectada -> GET /api/facturacion
-        return MockDataProvider.facturacion();
+        if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.facturacion();
+        try {
+            String url = ApiConfig.getInstance().resolveEndpoint("facturacion/detalle");
+            return getList(url).stream()
+                    .map(ApiService::mapFacturacion)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.FACTURACION, ex);
+            return MockDataProvider.facturacion();
+        }
+    }
+
+    public static List<Models.Mecanico> mecanicos() {
+        if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.mecanicos();
+        try {
+            return getList(ApiResource.MECANICO).stream()
+                    .map(ApiService::mapMecanico)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.MECANICO, ex);
+            return MockDataProvider.mecanicos();
+        }
+    }
+
+    public static List<Models.Repuesto> repuestos() {
+        if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.repuestos();
+        try {
+            return getList(ApiResource.REPUESTO).stream()
+                    .map(ApiService::mapRepuesto)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.REPUESTO, ex);
+            return MockDataProvider.repuestos();
+        }
+    }
+
+    public static List<Models.Taller> talleres() {
+        if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.talleres();
+        try {
+            return getList(ApiResource.TALLER).stream()
+                    .map(ApiService::mapTaller)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.TALLER, ex);
+            return MockDataProvider.talleres();
+        }
+    }
+
+    public static List<Models.HistorialVehiculo> historialVehiculo() {
+        if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.historialVehiculo();
+        try {
+            return getList(ApiResource.HISTORIAL_VEHICULO).stream()
+                    .map(ApiService::mapHistorialVehiculo)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.HISTORIAL_VEHICULO, ex);
+            return MockDataProvider.historialVehiculo();
+        }
     }
 
     // ════════════════════════════════════════════════════════════════
     // ESCRITURA (creacion / actualizacion / eliminacion)
     // ════════════════════════════════════════════════════════════════
 
-    /**
-     * Crea un registro nuevo en la API.
-     *
-     * <p><b>No implementado:</b> la API no esta conectada todavia.</p>
-     *
-     * @param resource recurso REST destino
-     * @param data     datos del nuevo registro
-     * @param type     clase del objeto esperado en la respuesta
-     * @param <T>      tipo del objeto resultante
-     * @return el objeto creado, o {@code null} mientras la API no exista
-     */
     public static <T> T create(ApiResource resource,
                                Map<String, Object> data,
                                Class<T> type) {
-        // TODO: implementar POST resource.fullUrl() con HttpClient + Jackson
-        logPendiente("POST", resource);
-        return null;
+        if (ApiConfig.USE_MOCK_DATA) {
+            logPendiente("POST", resource);
+            return null;
+        }
+        try {
+            HttpRequest request = baseRequest(resource.fullUrl())
+                    .POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(data)))
+                    .build();
+            HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+            ensureSuccess(response, "POST", resource.fullUrl());
+            return parseObject(response.body(), type);
+        } catch (Exception ex) {
+            logError("POST", resource, ex);
+            throw new RuntimeException("No se pudo registrar: " + ex.getMessage(), ex);
+        }
     }
 
-    /**
-     * Actualiza un registro existente en la API.
-     *
-     * <p><b>No implementado:</b> la API no esta conectada todavia.</p>
-     *
-     * @param resource recurso REST destino
-     * @param id       identificador del registro a actualizar
-     * @param data     campos a modificar
-     * @param type     clase del objeto esperado en la respuesta
-     * @param <T>      tipo del objeto resultante
-     * @return el objeto actualizado, o {@code null} mientras la API no exista
-     */
+    public static <T> T create(String endpoint,
+                               Map<String, Object> data,
+                               Class<T> type) {
+        if (ApiConfig.USE_MOCK_DATA) {
+            System.out.println("[ApiService] POST " + ApiConfig.getInstance().resolveEndpoint(endpoint)
+                    + " -> modo mock activado.");
+            return null;
+        }
+        String url = ApiConfig.getInstance().resolveEndpoint(endpoint);
+        try {
+            HttpRequest request = baseRequest(url)
+                    .POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(data)))
+                    .build();
+            HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+            ensureSuccess(response, "POST", url);
+            return parseObject(response.body(), type);
+        } catch (Exception ex) {
+            System.err.println("[ApiService] POST " + url + " -> " + ex.getMessage());
+            throw new RuntimeException("No se pudo registrar: " + ex.getMessage(), ex);
+        }
+    }
+
     public static <T> T update(ApiResource resource,
                                int id,
                                Map<String, Object> data,
                                Class<T> type) {
-        // TODO: implementar PATCH resource.fullUrl()/{id} con HttpClient
-        logPendiente("PATCH", resource);
-        return null;
+        if (ApiConfig.USE_MOCK_DATA) {
+            logPendiente("PATCH", resource);
+            return null;
+        }
+        String url = resource.fullUrl() + "/" + id;
+        try {
+            HttpRequest request = baseRequest(url)
+                    .method("PATCH", HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(data)))
+                    .build();
+            HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+            ensureSuccess(response, "PATCH", url);
+            return parseObject(response.body(), type);
+        } catch (Exception ex) {
+            logError("PATCH", resource, ex);
+            throw new RuntimeException("No se pudo actualizar: " + ex.getMessage(), ex);
+        }
     }
 
-    /**
-     * Elimina un registro de la API.
-     *
-     * <p><b>No implementado:</b> la API no esta conectada todavia.</p>
-     *
-     * @param resource recurso REST destino
-     * @param id       identificador del registro a eliminar
-     * @return {@code false} mientras la API no exista
-     */
     public static boolean delete(ApiResource resource, int id) {
-        // TODO: implementar DELETE resource.fullUrl()/{id} con HttpClient
-        logPendiente("DELETE", resource);
-        return false;
+        if (ApiConfig.USE_MOCK_DATA) {
+            logPendiente("DELETE", resource);
+            return false;
+        }
+        String url = resource.fullUrl() + "/" + id;
+        try {
+            HttpRequest request = baseRequest(url).DELETE().build();
+            HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+            ensureSuccess(response, "DELETE", url);
+            return true;
+        } catch (Exception ex) {
+            logError("DELETE", resource, ex);
+            throw new RuntimeException("No se pudo eliminar: " + ex.getMessage(), ex);
+        }
     }
 
-    /**
-     * Registra en consola que una operacion de escritura aun no esta
-     * disponible (la API no esta conectada).
-     *
-     * @param metodo   metodo HTTP intentado
-     * @param resource recurso destino
-     */
+    private static HttpRequest.Builder baseRequest(String url) {
+        return HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(ApiConfig.TIMEOUT_SECONDS))
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .header("Authorization", ApiConfig.getInstance().getBasicAuthHeader());
+    }
+
+    private static List<Map<String, Object>> getList(ApiResource resource)
+            throws IOException, InterruptedException {
+        return getList(resource.fullUrl());
+    }
+
+    private static List<Map<String, Object>> getList(String url)
+            throws IOException, InterruptedException {
+        HttpRequest request = baseRequest(url).GET().build();
+        HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+        ensureSuccess(response, "GET", url);
+        if (response.body() == null || response.body().isBlank()) return Collections.emptyList();
+        return MAPPER.readValue(response.body(), new TypeReference<List<Map<String, Object>>>() {});
+    }
+
+    private static void ensureSuccess(HttpResponse<String> response, String method, String url)
+            throws IOException {
+        int code = response.statusCode();
+        if (code < 200 || code >= 300) {
+            throw new IOException(method + " " + url + " respondio " + code + ": " + response.body());
+        }
+    }
+
+    private static <T> T parseObject(String body, Class<T> type) throws IOException {
+        if (body == null || body.isBlank() || type == Void.class) return null;
+        return MAPPER.readValue(body, type);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // MAPEO FLEXIBLE DE DTO JSON -> MODELOS DE TABLA
+    // ════════════════════════════════════════════════════════════════
+
+    private static Models.Marca mapMarca(Map<String, Object> m) {
+        return new Models.Marca(
+                firstInt(m, "idMarca", "id"),
+                firstText(m, "nombre")
+        );
+    }
+
+    private static Models.Categoria mapCategoria(Map<String, Object> m) {
+        return new Models.Categoria(
+                firstInt(m, "idCategoria", "id"),
+                firstText(m, "nombre")
+        );
+    }
+
+    private static Models.Modelo mapModelo(Map<String, Object> m) {
+        return new Models.Modelo(
+                firstInt(m, "idModelo", "idVersion", "id"),
+                firstText(m, "nombre", "modelo", "nombreModelo"),
+                firstInt(m, "idMarca"),
+                firstText(m, "marca", "nombreMarca"),
+                firstInt(m, "idCategoria"),
+                firstText(m, "categoria", "nombreCategoria")
+        );
+    }
+
+    private static Models.Cliente mapCliente(Map<String, Object> m) {
+        String direccion = firstText(m, "direccion", "direccionCompleta");
+        if (direccion.isBlank() && m.get("idDireccion") != null) direccion = "Direccion #" + asInt(m.get("idDireccion"));
+        return new Models.Cliente(
+                firstInt(m, "idCliente", "id"),
+                firstText(m, "nombre", "nombres"),
+                firstText(m, "apellidoP", "apellidoPaterno"),
+                firstText(m, "apellidoM", "apellidoMaterno"),
+                firstText(m, "rfc"),
+                firstText(m, "telefono"),
+                firstText(m, "correo", "email"),
+                direccion);
+    }
+
+    private static Models.Vehiculo mapVehiculo(Map<String, Object> m) {
+        int idVersion = firstInt(m, "idVersion", "idVersionModelo");
+        String marca = firstText(m, "marca", "nombreMarca");
+        String modelo = firstText(m, "modelo", "nombreModelo");
+        if (marca.isBlank()) marca = idVersion > 0 ? "Version" : "Vehiculo";
+        if (modelo.isBlank()) modelo = idVersion > 0 ? "#" + idVersion : "";
+        return new Models.Vehiculo(
+                firstInt(m, "idVehiculo", "id"),
+                firstInt(m, "idCliente"),
+                firstText(m, "clienteNombre", "nombreCliente", "cliente"),
+                firstText(m, "placas"),
+                marca,
+                modelo,
+                firstInt(m, "anio", "año"),
+                firstText(m, "color"),
+                firstInt(m, "kilometraje"));
+    }
+
+    private static Models.Cita mapCita(Map<String, Object> m) {
+        return new Models.Cita(
+                firstInt(m, "idCita", "id"),
+                firstInt(m, "idVehiculo"),
+                firstText(m, "vehiculoDescripcion", "vehiculo"),
+                firstText(m, "clienteNombre", "cliente"),
+                firstText(m, "fechaHora"),
+                firstText(m, "estadoCita", "estado"),
+                nullableText(m, "motivoCancelacion"));
+    }
+
+    private static Models.Servicio mapServicio(Map<String, Object> m) {
+        return new Models.Servicio(
+                firstInt(m, "idServicio", "id"),
+                firstText(m, "vehiculoDescripcion", "vehiculo"),
+                firstText(m, "clienteNombre", "cliente"),
+                firstText(m, "tipoServicio", "tipo"),
+                firstText(m, "estadoServicio", "estado"),
+                firstDouble(m, "total", "precioAplicado"),
+                firstText(m, "fechaRegistro"));
+    }
+
+    private static Models.Pago mapPago(Map<String, Object> m) {
+        return new Models.Pago(
+                firstInt(m, "idPago", "id"),
+                firstInt(m, "idServicio"),
+                firstText(m, "clienteNombre", "cliente"),
+                firstText(m, "tipoPago"),
+                firstText(m, "estadoPago"),
+                firstText(m, "metodo", "metodoPago"),
+                firstDouble(m, "monto"),
+                firstText(m, "referencia"));
+    }
+
+    private static Models.Facturacion mapFacturacion(Map<String, Object> m) {
+        return new Models.Facturacion(
+                firstInt(m, "idFacturacion", "id"),
+                firstInt(m, "idPago"),
+                (firstText(m, "nombreC") + " " + firstText(m, "apellidoPC") + " " + firstText(m, "apellidoMC")).trim(),
+                firstText(m, "rfcC", "rfcCliente"),
+                firstDouble(m, "montoPago", "monto"),
+                firstText(m, "fechaPago", "fecha"),
+                firstText(m, "nombreTaller", "taller"));
+    }
+
+    private static Models.Mecanico mapMecanico(Map<String, Object> m) {
+        String nombre = firstText(m, "nombreCompleto", "empleado", "nombre");
+        return new Models.Mecanico(
+                firstInt(m, "idMecanico", "id"),
+                nombre,
+                firstText(m, "especialidad"),
+                firstText(m, "certificaciones"),
+                firstBool(m, "disponible"));
+    }
+
+    private static Models.Repuesto mapRepuesto(Map<String, Object> m) {
+        return new Models.Repuesto(
+                firstInt(m, "idRepuesto", "id"),
+                firstText(m, "nombre"),
+                firstText(m, "marca"),
+                firstDouble(m, "precioUnitario"),
+                firstInt(m, "stock"),
+                firstInt(m, "minStock"),
+                firstText(m, "codigoFabricante"),
+                firstText(m, "proveedor", "nombreProveedor"));
+    }
+
+    private static Models.Taller mapTaller(Map<String, Object> m) {
+        return new Models.Taller(
+                firstInt(m, "idTaller", "id"),
+                firstText(m, "nombre"),
+                firstText(m, "rfc"),
+                firstText(m, "regimenFiscal"),
+                firstText(m, "direccion", "direccionCompleta"));
+    }
+
+    private static Models.HistorialVehiculo mapHistorialVehiculo(Map<String, Object> m) {
+        return new Models.HistorialVehiculo(
+                firstInt(m, "idHistorial", "idHistorialVehiculo", "id"),
+                firstText(m, "vehiculoDescripcion", "vehiculo"),
+                firstText(m, "clienteNombre", "cliente"),
+                firstText(m, "tipoServicio", "servicio"),
+                firstText(m, "estadoServicio", "estado"),
+                firstText(m, "fechaServicio", "fecha"),
+                firstText(m, "observaciones"));
+    }
+
+    private static int firstInt(Map<String, Object> m, String... keys) {
+        for (String key : keys) {
+            if (m.containsKey(key) && m.get(key) != null) return asInt(m.get(key));
+        }
+        return 0;
+    }
+
+    private static double firstDouble(Map<String, Object> m, String... keys) {
+        for (String key : keys) {
+            if (m.containsKey(key) && m.get(key) != null) return asDouble(m.get(key));
+        }
+        return 0.0;
+    }
+
+    private static String firstText(Map<String, Object> m, String... keys) {
+        for (String key : keys) {
+            if (m.containsKey(key) && m.get(key) != null) return String.valueOf(m.get(key));
+        }
+        return "";
+    }
+
+    private static String nullableText(Map<String, Object> m, String key) {
+        Object value = m.get(key);
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private static boolean firstBool(Map<String, Object> m, String key) {
+        Object value = m.get(key);
+        if (value instanceof Boolean b) return b;
+        return value != null && Boolean.parseBoolean(String.valueOf(value));
+    }
+
+    private static int asInt(Object value) {
+        if (value instanceof Number n) return n.intValue();
+        try { return Integer.parseInt(String.valueOf(value)); }
+        catch (Exception ex) { return 0; }
+    }
+
+    private static double asDouble(Object value) {
+        if (value instanceof Number n) return n.doubleValue();
+        try { return Double.parseDouble(String.valueOf(value)); }
+        catch (Exception ex) { return 0.0; }
+    }
+
     private static void logPendiente(String metodo, ApiResource resource) {
         System.out.println("[ApiService] " + metodo + " "
                 + resource.fullUrl()
-                + " -> API no conectada (modo solo interfaz).");
+                + " -> modo mock activado.");
+    }
+
+    private static void logError(String metodo, ApiResource resource, Exception ex) {
+        System.err.println("[ApiService] " + metodo + " " + resource.fullUrl()
+                + " -> " + ex.getMessage());
     }
 }

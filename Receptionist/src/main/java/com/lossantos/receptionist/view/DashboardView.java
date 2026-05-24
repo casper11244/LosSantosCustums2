@@ -52,6 +52,8 @@ public final class DashboardView {
         List<Models.Vehiculo> vehiculos = ApiService.vehiculos();
         List<Models.Cita> citas = ApiService.citas();
         List<Models.Pago> pagos = ApiService.pagos();
+        List<Models.Mecanico> mecanicos = ApiService.mecanicos();
+        List<Models.Repuesto> repuestos = ApiService.repuestos();
 
         long citasActivas = citas.stream()
                 .filter(c -> !"Cancelada".equalsIgnoreCase(c.estadoCita())
@@ -59,6 +61,12 @@ public final class DashboardView {
                 .count();
         long pagosPendientes = pagos.stream()
                 .filter(p -> "Pendiente".equalsIgnoreCase(p.estadoPago()))
+                .count();
+        long mecanicosDisponibles = mecanicos.stream()
+                .filter(Models.Mecanico::disponible)
+                .count();
+        long repuestosBajos = repuestos.stream()
+                .filter(r -> r.stock() <= r.minStock())
                 .count();
 
         // --- Tarjetas de estadisticas (KPI) ---
@@ -79,7 +87,15 @@ public final class DashboardView {
                 new StatCard(Icons.payment(),
                         String.valueOf(pagosPendientes),
                         "Pagos pendientes", "Esperan ser liquidados",
-                        "accent-green"));
+                        "accent-green"),
+                new StatCard(Icons.mechanic(),
+                        String.valueOf(mecanicosDisponibles),
+                        "Mecanicos libres", "Disponibles para atencion",
+                        "accent-blue"),
+                new StatCard(Icons.inventory(),
+                        String.valueOf(repuestosBajos),
+                        "Stock bajo", "Repuestos por revisar",
+                        "accent-amber"));
 
         // --- Tarjeta de citas proximas ---
         StringBuilder agenda = new StringBuilder();

@@ -5,6 +5,8 @@ import com.lossantos.receptionist.util.Icons;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ScrollPane;
+import javafx.stage.Screen;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -65,8 +67,22 @@ public class FormDialog {
         header.setPadding(new Insets(20, 24, 12, 24));
 
         // --- Contenido scrollable del formulario ---
+        // Importante: el registro completo de cliente tiene muchos campos.
+        // Por eso el formulario va dentro de un ScrollPane para que no se salga
+        // de la pantalla en laptops o resoluciones pequenas.
         formContent.getStyleClass().add("dialog-body");
-        VBox.setVgrow(formContent, Priority.ALWAYS);
+
+        ScrollPane scrollPane = new ScrollPane(formContent);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scrollPane.setPannable(true);
+        scrollPane.getStyleClass().add("dialog-scroll");
+        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+
+        double availableHeight = Screen.getPrimary().getVisualBounds().getHeight();
+        scrollPane.setPrefViewportHeight(Math.min(availableHeight * 0.62, 520));
+        scrollPane.setMaxHeight(availableHeight * 0.70);
 
         // --- Botones de accion ---
         Button cancelBtn = PageFactory.iconButton(
@@ -86,10 +102,11 @@ public class FormDialog {
         actions.setPadding(new Insets(12, 24, 20, 24));
 
         // --- Contenedor principal ---
-        VBox root = new VBox(header, separator(), formContent,
+        VBox root = new VBox(header, separator(), scrollPane,
                 separator(), actions);
         root.getStyleClass().add("dialog-root");
         root.setPrefWidth(460);
+        root.setMaxHeight(availableHeight * 0.90);
 
         javafx.scene.Scene scene = new javafx.scene.Scene(root);
         scene.setFill(javafx.scene.paint.Color.TRANSPARENT);

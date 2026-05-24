@@ -9,15 +9,22 @@ import com.lossantos.receptionist.view.forms.ClienteFormBuilder;
 import com.lossantos.receptionist.view.forms.FacturacionFormBuilder;
 import com.lossantos.receptionist.view.forms.PagoFormBuilder;
 import com.lossantos.receptionist.view.forms.VehiculoFormBuilder;
+import com.lossantos.receptionist.config.ApiResource;
+import com.lossantos.receptionist.util.ApiEventBus;
+import com.lossantos.receptionist.view.components.Notifier;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 
 /**
  * Router de vistas de la interfaz del Recepcionista.
@@ -62,6 +69,10 @@ public final class ReceptionistViewRegistry {
             case "servicios"   -> ReceptionistViewRegistry::serviciosView;
             case "pagos"       -> ReceptionistViewRegistry::pagosView;
             case "facturacion" -> ReceptionistViewRegistry::facturacionView;
+            case "mecanicos"   -> ReceptionistViewRegistry::mecanicosView;
+            case "inventario"  -> ReceptionistViewRegistry::inventarioView;
+            case "talleres"    -> ReceptionistViewRegistry::talleresView;
+            case "historial"   -> ReceptionistViewRegistry::historialView;
             case "perfil"      -> ProfileView::build;
             case "ajustes"     -> SettingsView::build;
             default            -> null;
@@ -89,7 +100,8 @@ public final class ReceptionistViewRegistry {
                 PageFactory.col("Correo", Models.Cliente::correo),
                 PageFactory.col("Direccion", Models.Cliente::direccion),
                 accionColumn("Editar",
-                        ClienteFormBuilder::showEditDialog));
+                        ClienteFormBuilder::showEditDialog),
+                borrarColumn("Borrar", ApiResource.CLIENTE, Models.Cliente::idCliente));
 
         return PageFactory.tablePageWithAction(
                 "Clientes",
@@ -123,7 +135,8 @@ public final class ReceptionistViewRegistry {
                 PageFactory.col("Kilometraje",
                         v -> String.format("%,d km", v.kilometraje())),
                 accionColumn("Editar",
-                        VehiculoFormBuilder::showEditDialog));
+                        VehiculoFormBuilder::showEditDialog),
+                borrarColumn("Borrar", ApiResource.VEHICULO, Models.Vehiculo::idVehiculo));
 
         return PageFactory.tablePageWithAction(
                 "Vehiculos",
@@ -157,7 +170,8 @@ public final class ReceptionistViewRegistry {
                         c -> c.motivoCancelacion() == null
                                 ? "-" : c.motivoCancelacion()),
                 accionColumn("Editar",
-                        CitaFormBuilder::showEditDialog));
+                        CitaFormBuilder::showEditDialog),
+                borrarColumn("Borrar", ApiResource.CITA, Models.Cita::idCita));
 
         return PageFactory.tablePageWithAction(
                 "Citas",
@@ -269,6 +283,131 @@ public final class ReceptionistViewRegistry {
                 FacturacionFormBuilder::showNewDialog);
     }
 
+
+
+    // ════════════════════════════════════════════════════════════════
+    // VISTA: MECANICOS  (consulta de disponibilidad)
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * Construye la vista de consulta de mecanicos.
+     *
+     * @return region con la tabla de mecanicos
+     */
+    private static Region mecanicosView() {
+        TableView<Models.Mecanico> tabla =
+                PageFactory.tableOf(ApiService.mecanicos());
+        tabla.getColumns().setAll(
+                PageFactory.col("ID",
+                        m -> String.valueOf(m.idMecanico())),
+                PageFactory.col("Nombre",
+                        Models.Mecanico::nombreCompleto),
+                PageFactory.col("Especialidad",
+                        Models.Mecanico::especialidad),
+                PageFactory.col("Certificaciones",
+                        Models.Mecanico::certificaciones),
+                PageFactory.col("Disponibilidad",
+                        Models.Mecanico::disponibilidadTexto));
+
+        return PageFactory.tablePage(
+                "Mecanicos",
+                "Consulta que mecanicos estan disponibles para orientar al cliente",
+                tabla,
+                ApiService::mecanicos);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // VISTA: INVENTARIO  (consulta de repuestos)
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * Construye la vista de consulta de inventario.
+     *
+     * @return region con la tabla de repuestos
+     */
+    private static Region inventarioView() {
+        TableView<Models.Repuesto> tabla =
+                PageFactory.tableOf(ApiService.repuestos());
+        tabla.getColumns().setAll(
+                PageFactory.col("ID",
+                        r -> String.valueOf(r.idRepuesto())),
+                PageFactory.col("Repuesto", Models.Repuesto::nombre),
+                PageFactory.col("Marca", Models.Repuesto::marca),
+                PageFactory.col("Codigo", Models.Repuesto::codigoFabricante),
+                PageFactory.col("Stock",
+                        r -> String.valueOf(r.stock())),
+                PageFactory.col("Estado", Models.Repuesto::estadoStock),
+                PageFactory.col("Precio",
+                        r -> formatMoney(r.precioUnitario())),
+                PageFactory.col("Proveedor", Models.Repuesto::proveedor));
+
+        return PageFactory.tablePage(
+                "Inventario",
+                "Consulta la disponibilidad de repuestos antes de confirmar servicios",
+                tabla,
+                ApiService::repuestos);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // VISTA: TALLERES  (sucursales)
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * Construye la vista de talleres o sucursales.
+     *
+     * @return region con la tabla de talleres
+     */
+    private static Region talleresView() {
+        TableView<Models.Taller> tabla =
+                PageFactory.tableOf(ApiService.talleres());
+        tabla.getColumns().setAll(
+                PageFactory.col("ID",
+                        t -> String.valueOf(t.idTaller())),
+                PageFactory.col("Taller", Models.Taller::nombre),
+                PageFactory.col("RFC", Models.Taller::rfc),
+                PageFactory.col("Regimen fiscal",
+                        Models.Taller::regimenFiscal),
+                PageFactory.col("Direccion", Models.Taller::direccion));
+
+        return PageFactory.tablePage(
+                "Talleres",
+                "Consulta sucursales, datos fiscales y direcciones del taller",
+                tabla,
+                ApiService::talleres);
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // VISTA: HISTORIAL  (historial de vehiculo)
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * Construye la vista de historial de servicios por vehiculo.
+     *
+     * @return region con la tabla de historial
+     */
+    private static Region historialView() {
+        TableView<Models.HistorialVehiculo> tabla =
+                PageFactory.tableOf(ApiService.historialVehiculo());
+        tabla.getColumns().setAll(
+                PageFactory.col("ID",
+                        h -> String.valueOf(h.idHistorial())),
+                PageFactory.col("Vehiculo",
+                        Models.HistorialVehiculo::vehiculoDescripcion),
+                PageFactory.col("Cliente",
+                        Models.HistorialVehiculo::clienteNombre),
+                PageFactory.col("Servicio",
+                        Models.HistorialVehiculo::tipoServicio),
+                PageFactory.col("Estado",
+                        Models.HistorialVehiculo::estadoServicio),
+                PageFactory.col("Fecha",
+                        Models.HistorialVehiculo::fechaServicio),
+                PageFactory.col("Observaciones",
+                        Models.HistorialVehiculo::observaciones));
+
+        return PageFactory.tablePage(
+                "Historial de Vehiculo",
+                "Consulta servicios anteriores para dar mejor seguimiento al cliente",
+                tabla,
+                ApiService::historialVehiculo);
+    }
+
+
     // ════════════════════════════════════════════════════════════════
     // UTILIDADES INTERNAS
     // ════════════════════════════════════════════════════════════════
@@ -309,6 +448,66 @@ public final class ReceptionistViewRegistry {
         return column;
     }
 
+
+    /**
+     * Crea una columna con boton de borrado y confirmacion por fila.
+     *
+     * @param label texto del boton
+     * @param resource recurso REST a eliminar
+     * @param idExtractor funcion que obtiene el id del registro
+     * @param <T> tipo de objeto de cada fila
+     * @return columna con botones de borrado
+     */
+    private static <T> TableColumn<T, Void> borrarColumn(
+            String label, ApiResource resource, ToIntFunction<T> idExtractor) {
+        TableColumn<T, Void> column = new TableColumn<>("Borrar");
+        column.setReorderable(false);
+        column.setSortable(false);
+        column.setCellFactory(col -> new TableCell<>() {
+            private final Button button = buildDeleteButton(label);
+
+            {
+                button.setOnAction(e -> {
+                    T item = getTableView().getItems().get(getIndex());
+                    int id = idExtractor.applyAsInt(item);
+
+                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+                    confirm.setTitle("Confirmar eliminacion");
+                    confirm.setHeaderText("¿Seguro que deseas eliminar este registro?");
+                    confirm.setContentText("Esta accion eliminara el registro #" + id
+                            + " de " + resource.getDisplayName() + ".");
+
+                    Optional<ButtonType> answer = confirm.showAndWait();
+                    if (answer.isPresent() && answer.get() == ButtonType.OK) {
+                        try {
+                            if (ApiService.delete(resource, id)) {
+                                getTableView().getItems().remove(item);
+                                Notifier.success("Registro eliminado correctamente.");
+                                ApiEventBus.getInstance().notifyChange();
+                            } else {
+                                Notifier.info("Modo mock",
+                                        "La eliminacion se enviara al servidor cuando la API este disponible.");
+                            }
+                        } catch (RuntimeException ex) {
+                            Notifier.error(ex.getMessage());
+                        }
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setGraphic(null);
+                } else {
+                    setGraphic(new HBox(button));
+                }
+            }
+        });
+        return column;
+    }
+
     /**
      * Construye un boton de accion compacto para una celda de tabla.
      *
@@ -318,6 +517,18 @@ public final class ReceptionistViewRegistry {
     private static Button buildActionButton(String label) {
         Button button = new Button(label);
         button.setGraphic(Icons.edit());
+        button.getStyleClass().addAll("btn", "btn-table-action");
+        return button;
+    }
+
+    /**
+     * Construye un boton de borrado compacto para una celda de tabla.
+     *
+     * @param label texto del boton
+     * @return boton estilizado
+     */
+    private static Button buildDeleteButton(String label) {
+        Button button = new Button(label);
         button.getStyleClass().addAll("btn", "btn-table-action");
         return button;
     }
