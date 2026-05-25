@@ -1,5 +1,7 @@
 package com.lossantos.workshopmanager.util;
 
+import com.lossantos.workshopmanager.service.LookupCaches;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,6 +32,7 @@ public final class ApiEventBus {
     }
 
     public void notifyConfigChanged() {
+        LookupCaches.invalidateAll();
         for (Runnable r : new ArrayList<>(listeners)) {
             try {
                 r.run();

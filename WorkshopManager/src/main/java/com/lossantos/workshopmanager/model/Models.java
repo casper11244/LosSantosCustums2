@@ -210,10 +210,17 @@ public final class Models {
     //  MECANICO  -> /api/mecanico
     // ===================================================================
     @JsonIgnoreProperties(ignoreUnknown = true)
+    public record MecanicoEmpleadoRef(
+            @JsonAlias({"id_empleado", "idEmpleado"}) Integer idEmpleado,
+            @JsonAlias({"nombre_completo", "nombreCompleto", "empleadoNombre"}) String nombreCompleto) { }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record Mecanico(
             @JsonAlias({"id_mecanico", "idMecanico", "id"}) int idMecanico,
             @JsonAlias({"id_empleado", "idEmpleado"}) int idEmpleado,
             @JsonAlias({"empleado_nombre", "empleadoNombre"}) String empleadoNombre,
+            @JsonAlias({"nombre_completo", "nombreCompleto"}) String nombreCompleto,
+            MecanicoEmpleadoRef empleado,
             String especialidad,
             String certificaciones,
             Boolean disponible) {

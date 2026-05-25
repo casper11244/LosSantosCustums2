@@ -2,6 +2,8 @@ package com.lossantos.workshopmanager.view.components;
 
 import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.CatalogLabels;
+import com.lossantos.workshopmanager.service.MecanicoLabels;
+import com.lossantos.workshopmanager.service.NameResolver;
 import com.lossantos.workshopmanager.service.RelationService;
 import com.lossantos.workshopmanager.service.RelationService.Relacion360;
 import com.lossantos.workshopmanager.util.Icons;
@@ -286,7 +288,7 @@ public final class RelationDetailDialog {
     private static VBox fichaMecanico(Models.Mecanico m) {
         FlowPane datos = new FlowPane(26, 8);
         datos.getChildren().addAll(
-                dato("Empleado", m.empleadoNombre()),
+                dato("Empleado", MecanicoLabels.nombreLegible(m)),
                 dato("Especialidad", m.especialidad()),
                 dato("Certificaciones", m.certificaciones()),
                 dato("Disponible", m.disponibleSafe() ? "Si" : "No"));
@@ -342,9 +344,8 @@ public final class RelationDetailDialog {
         TableView<Models.Vehiculo> t = tablaCompacta(items);
         t.getColumns().setAll(
                 col("ID", v -> String.valueOf(v.idVehiculo())),
-                col("Cliente", Models.Vehiculo::clienteNombre),
-                col("Marca", Models.Vehiculo::marca),
-                col("Modelo", Models.Vehiculo::modelo),
+                col("Cliente", v -> NameResolver.cliente(v.idCliente())),
+                col("Vehiculo", v -> NameResolver.versionDescripcion(v.idVersion())),
                 col("Placas", Models.Vehiculo::placas),
                 col("Anio", v -> String.valueOf(v.anio())),
                 col("Color", Models.Vehiculo::color),
@@ -367,9 +368,10 @@ public final class RelationDetailDialog {
         TableView<Models.Cita> t = tablaCompacta(items);
         t.getColumns().setAll(
                 col("ID", c -> String.valueOf(c.idCita())),
-                col("Vehiculo", Models.Cita::vehiculoDescripcion),
+                col("Vehiculo", c -> NameResolver.vehiculo(c.idVehiculo())),
                 col("Fecha / Hora", Models.Cita::fechaHora),
-                col("Estado", Models.Cita::estadoCita),
+                col("Estado", c -> NameResolver.estadoCita(c.idEstadoCita())),
+                col("Taller", c -> NameResolver.taller(c.idTaller())),
                 col("Motivo cancelacion", c -> c.motivoCancelacion() == null
                         ? "-" : c.motivoCancelacion()));
         body.getChildren().add(seccion(
@@ -417,9 +419,12 @@ public final class RelationDetailDialog {
         t.getColumns().setAll(
                 col("ID", p -> String.valueOf(p.idPago())),
                 col("Servicio", p -> "#" + p.idServicio()),
-                col("Tipo", Models.Pago::tipoPago),
-                col("Estado", Models.Pago::estadoPago),
-                col("Metodo", Models.Pago::metodo),
+                col("Tipo", p -> textoOResolver(
+                        p.tipoPago(), p.idTipoPago(), NameResolver::tipoPago)),
+                col("Estado", p -> textoOResolver(
+                        p.estadoPago(), p.idEstadoPago(), NameResolver::estadoPago)),
+                col("Metodo", p -> textoOResolver(
+                        p.metodo(), p.idMetodo(), NameResolver::metodoPago)),
                 col("Monto", p -> "$ " + money(p.monto())),
                 col("Fecha", Models.Pago::fecha),
                 col("Referencia", Models.Pago::referencia));
@@ -472,7 +477,8 @@ public final class RelationDetailDialog {
                 col("Stock", r -> String.valueOf(r.stock())),
                 col("Min", r -> String.valueOf(r.minStock())),
                 col("Codigo", Models.Repuesto::codigoFabricante),
-                col("Proveedor", Models.Repuesto::proveedor));
+                col("Proveedor", r -> textoOResolver(
+                        r.proveedor(), r.idProveedor(), NameResolver::proveedor)));
         body.getChildren().add(seccion(
                 "Repuestos (" + items.size() + ")", Icons.inventory(), t));
     }
@@ -514,7 +520,7 @@ public final class RelationDetailDialog {
         TableView<Models.Mecanico> t = tablaCompacta(items);
         t.getColumns().setAll(
                 col("ID", m -> String.valueOf(m.idMecanico())),
-                col("Empleado", Models.Mecanico::empleadoNombre),
+                col("Empleado", MecanicoLabels::nombreLegible),
                 col("Especialidad", Models.Mecanico::especialidad),
                 col("Certificaciones", Models.Mecanico::certificaciones),
                 col("Disponible", m -> m.disponibleSafe() ? "Si" : "No"));
@@ -631,5 +637,22 @@ public final class RelationDetailDialog {
      */
     private static String money(double amount) {
         return String.format("%,.2f", amount);
+    }
+
+    /**
+     * Devuelve un texto legible para una columna de relacion: usa el texto
+     * directo si la API lo incluyo, o lo resuelve por id en caso contrario.
+     *
+     * @param textoDirecto texto que pudo venir en la respuesta (o null)
+     * @param id           llave foranea de respaldo
+     * @param resolver     funcion de {@link NameResolver} para ese id
+     * @return el texto directo si es valido, o el resuelto por id
+     */
+    private static String textoOResolver(String textoDirecto, Integer id,
+                                         Function<Integer, String> resolver) {
+        if (textoDirecto != null && !textoDirecto.isBlank()) {
+            return textoDirecto.trim();
+        }
+        return resolver.apply(id);
     }
 }

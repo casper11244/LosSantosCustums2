@@ -4,6 +4,8 @@ import com.lossantos.workshopmanager.config.ApiResource;
 import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.service.CatalogLabels;
+import com.lossantos.workshopmanager.service.MecanicoLabels;
+import com.lossantos.workshopmanager.service.NameResolver;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -144,30 +146,32 @@ public final class FormOptionLoader {
         if (v.placas() != null && !v.placas().isBlank()) {
             sb.append(v.placas().trim());
         }
-        String marcaModelo = joinNonBlank(" ", v.marca(), v.modelo());
-        if (!marcaModelo.isBlank()) {
+        String marcaModelo = NameResolver.versionDescripcion(v.idVersion());
+        if (marcaModelo != null && !marcaModelo.isBlank()
+                && !marcaModelo.startsWith("Sin version")) {
             if (!sb.isEmpty()) {
                 sb.append(" · ");
             }
             sb.append(marcaModelo);
         }
-        if (v.clienteNombre() != null && !v.clienteNombre().isBlank()) {
+        String cliente = NameResolver.cliente(v.idCliente());
+        if (cliente != null && !cliente.isBlank() && !"-".equals(cliente)) {
             if (!sb.isEmpty()) {
                 sb.append(" — ");
             }
-            sb.append(v.clienteNombre().trim());
+            sb.append(cliente);
         }
         return sb.isEmpty() ? "Vehiculo #" + v.idVehiculo() : sb.toString();
     }
 
     static String labelCita(Models.Cita c) {
-        String desc = c.vehiculoDescripcion();
-        if (desc != null && !desc.isBlank()) {
-            String fecha = c.fechaHora() == null ? "" : c.fechaHora().trim();
-            return fecha.isBlank() ? desc.trim() : desc.trim() + " — " + fecha;
+        String desc = NameResolver.vehiculo(c.idVehiculo());
+        String fecha = c.fechaHora() == null ? "" : c.fechaHora().trim();
+        if (desc != null && !desc.isBlank() && !"-".equals(desc)) {
+            return fecha.isBlank() ? desc : desc + " — " + fecha;
         }
         return "Cita #" + c.idCita()
-                + (c.fechaHora() == null ? "" : " — " + c.fechaHora().trim());
+                + (fecha.isBlank() ? "" : " — " + fecha);
     }
 
     static String labelServicio(Models.Servicio s) {
@@ -182,14 +186,12 @@ public final class FormOptionLoader {
     }
 
     static String labelMecanico(Models.Mecanico m) {
-        String nombre = m.empleadoNombre();
-        if (nombre != null && !nombre.isBlank()) {
-            String esp = m.especialidad();
-            return esp == null || esp.isBlank()
-                    ? nombre.trim()
-                    : nombre.trim() + " — " + esp.trim();
+        String nombre = MecanicoLabels.nombreLegible(m);
+        String esp = m.especialidad();
+        if (esp != null && !esp.isBlank()) {
+            return nombre + " — " + esp.trim();
         }
-        return "Mecanico #" + m.idMecanico();
+        return nombre;
     }
 
     static String labelEmpleado(Models.Empleado e) {

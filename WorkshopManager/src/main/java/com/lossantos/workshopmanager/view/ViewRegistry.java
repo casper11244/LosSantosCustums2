@@ -4,6 +4,8 @@ import com.lossantos.workshopmanager.config.ApiResource;
 import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.service.CatalogLabels;
+import com.lossantos.workshopmanager.service.MecanicoLabels;
+import com.lossantos.workshopmanager.service.NameResolver;
 import com.lossantos.workshopmanager.service.RelationService;
 import com.lossantos.workshopmanager.service.RelationService.Relacion360;
 import com.lossantos.workshopmanager.view.components.PageFactory;
@@ -94,9 +96,8 @@ public final class ViewRegistry {
         TableView<Models.Vehiculo> tv = PageFactory.tableOf(ApiService.vehiculos());
         tv.getColumns().setAll(
                 PageFactory.col("ID", v -> String.valueOf(v.idVehiculo())),
-                PageFactory.col("Cliente", Models.Vehiculo::clienteNombre),
-                PageFactory.col("Marca", Models.Vehiculo::marca),
-                PageFactory.col("Modelo", Models.Vehiculo::modelo),
+                PageFactory.col("Cliente", v -> NameResolver.cliente(v.idCliente())),
+                PageFactory.col("Vehiculo", v -> NameResolver.versionDescripcion(v.idVersion())),
                 PageFactory.col("Placas", Models.Vehiculo::placas),
                 PageFactory.col("Anio", v -> String.valueOf(v.anio())),
                 PageFactory.col("Color", Models.Vehiculo::color),
@@ -117,9 +118,10 @@ public final class ViewRegistry {
         TableView<Models.Cita> tv = PageFactory.tableOf(ApiService.citas());
         tv.getColumns().setAll(
                 PageFactory.col("ID", c -> String.valueOf(c.idCita())),
-                PageFactory.col("Vehiculo", Models.Cita::vehiculoDescripcion),
+                PageFactory.col("Vehiculo", c -> NameResolver.vehiculo(c.idVehiculo())),
                 PageFactory.col("Fecha / Hora", Models.Cita::fechaHora),
-                PageFactory.col("Estado", Models.Cita::estadoCita),
+                PageFactory.col("Estado", c -> NameResolver.estadoCita(c.idEstadoCita())),
+                PageFactory.col("Taller", c -> NameResolver.taller(c.idTaller())),
                 PageFactory.col("Motivo cancelacion",
                         c -> c.motivoCancelacion() == null ? "-" : c.motivoCancelacion())
         );
@@ -135,6 +137,7 @@ public final class ViewRegistry {
     //  SERVICIOS
     // =====================================================================
     private static Region serviciosView() {
+        CatalogLabels.preloadServicioCatalogos();
         TableView<Models.Servicio> tv = PageFactory.tableOf(ApiService.servicios());
         tv.getColumns().setAll(
                 PageFactory.col("ID", s -> String.valueOf(s.idServicio())),
@@ -166,7 +169,8 @@ public final class ViewRegistry {
                 PageFactory.col("Stock", r -> String.valueOf(r.stock())),
                 PageFactory.col("Min", r -> String.valueOf(r.minStock())),
                 PageFactory.col("Codigo", Models.Repuesto::codigoFabricante),
-                PageFactory.col("Proveedor", Models.Repuesto::proveedor)
+                PageFactory.col("Proveedor", r -> textoOResolver(
+                        r.proveedor(), r.idProveedor(), NameResolver::proveedor))
         );
         return PageFactory.tablePageWithActions("Inventario / Repuestos",
                 "Catalogo de repuestos y existencias", tv, ApiService::repuestos,
@@ -204,9 +208,12 @@ public final class ViewRegistry {
         tv.getColumns().setAll(
                 PageFactory.col("ID", p -> String.valueOf(p.idPago())),
                 PageFactory.col("Servicio", p -> "#" + p.idServicio()),
-                PageFactory.col("Tipo", Models.Pago::tipoPago),
-                PageFactory.col("Estado", Models.Pago::estadoPago),
-                PageFactory.col("Metodo", Models.Pago::metodo),
+                PageFactory.col("Tipo", p -> textoOResolver(
+                        p.tipoPago(), p.idTipoPago(), NameResolver::tipoPago)),
+                PageFactory.col("Estado", p -> textoOResolver(
+                        p.estadoPago(), p.idEstadoPago(), NameResolver::estadoPago)),
+                PageFactory.col("Metodo", p -> textoOResolver(
+                        p.metodo(), p.idMetodo(), NameResolver::metodoPago)),
                 PageFactory.col("Monto", p -> String.format("$%,.2f", p.monto())),
                 PageFactory.col("Referencia", Models.Pago::referencia)
         );
@@ -268,7 +275,7 @@ public final class ViewRegistry {
         TableView<Models.Mecanico> tv = PageFactory.tableOf(ApiService.mecanicos());
         tv.getColumns().setAll(
                 PageFactory.col("ID", m -> String.valueOf(m.idMecanico())),
-                PageFactory.col("Empleado", Models.Mecanico::empleadoNombre),
+                PageFactory.col("Empleado", MecanicoLabels::nombreLegible),
                 PageFactory.col("Especialidad", Models.Mecanico::especialidad),
                 PageFactory.col("Certificaciones", Models.Mecanico::certificaciones),
                 PageFactory.col("Disponible", m -> m.disponibleSafe() ? "Si" : "No")
@@ -387,5 +394,30 @@ public final class ViewRegistry {
                         + ex.getMessage());
             }
         };
+    }
+
+    // =====================================================================
+    //  RESOLUCION DE NOMBRES PARA COLUMNAS
+    // =====================================================================
+
+    /**
+     * Devuelve un texto legible para una columna de relacion.
+     *
+     * <p>La API a veces incluye el nombre legible directamente
+     * (campo de texto), pero en la mayoria de respuestas solo manda la
+     * llave foranea. Esta utilidad usa el texto si vino; si no, hace el
+     * {@code GET} extra correspondiente a traves de {@link NameResolver}.</p>
+     *
+     * @param textoDirecto texto que pudo venir en la respuesta (o null)
+     * @param id           llave foranea de respaldo
+     * @param resolver     funcion de {@link NameResolver} para ese id
+     * @return el texto directo si es valido, o el resuelto por id
+     */
+    private static String textoOResolver(String textoDirecto, Integer id,
+                                         Function<Integer, String> resolver) {
+        if (textoDirecto != null && !textoDirecto.isBlank()) {
+            return textoDirecto.trim();
+        }
+        return resolver.apply(id);
     }
 }

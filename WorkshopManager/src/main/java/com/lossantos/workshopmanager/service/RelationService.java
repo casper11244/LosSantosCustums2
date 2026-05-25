@@ -1,7 +1,6 @@
 package com.lossantos.workshopmanager.service;
 
 import com.lossantos.workshopmanager.model.Models;
-
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -432,7 +431,7 @@ public final class RelationService {
         b.titulo = descripcionVehiculo(vehiculo);
         b.subtitulo = "Vehiculo #" + vehiculo.idVehiculo()
                 + "  ·  Placas " + textoOguion(vehiculo.placas())
-                + "  ·  Propietario " + textoOguion(vehiculo.clienteNombre());
+                + "  ·  Propietario " + NameResolver.cliente(vehiculo.idCliente());
         b.cliente = buscarCliente(vehiculo.idCliente(), vehiculo.clienteNombre());
 
         Set<Integer> idsVeh = Set.of(vehiculo.idVehiculo());
@@ -466,9 +465,9 @@ public final class RelationService {
         Builder b = new Builder();
         b.origen = Origen.CITA;
         b.titulo = "Cita #" + cita.idCita();
-        b.subtitulo = textoOguion(cita.vehiculoDescripcion())
+        b.subtitulo = NameResolver.vehiculo(cita.idVehiculo())
                 + "  ·  " + textoOguion(cita.fechaHora())
-                + "  ·  Estado " + textoOguion(cita.estadoCita());
+                + "  ·  Estado " + NameResolver.estadoCita(cita.idEstadoCita());
 
         Models.Vehiculo vehiculo = buscarVehiculo(cita.idVehiculo());
         if (vehiculo != null) {
@@ -551,8 +550,8 @@ public final class RelationService {
         Builder b = new Builder();
         b.origen = Origen.PAGO;
         b.titulo = "Pago #" + pago.idPago();
-        b.subtitulo = textoOguion(pago.tipoPago())
-                + "  ·  " + textoOguion(pago.metodo())
+        b.subtitulo = tipoPagoLegible(pago)
+                + "  ·  " + metodoPagoLegible(pago)
                 + "  ·  $ " + money(pago.monto())
                 + "  ·  Servicio #" + pago.idServicio();
 
@@ -688,7 +687,7 @@ public final class RelationService {
         Builder b = new Builder();
         b.origen = Origen.MECANICO;
         b.mecanico = mecanico;
-        b.titulo = textoOguion(mecanico.empleadoNombre());
+        b.titulo = MecanicoLabels.nombreLegible(mecanico);
         b.subtitulo = "Mecanico #" + mecanico.idMecanico()
                 + "  ·  " + textoOguion(mecanico.especialidad())
                 + "  ·  " + (mecanico.disponibleSafe()
@@ -1174,10 +1173,7 @@ public final class RelationService {
      * @return texto "Marca Modelo Anio"
      */
     private static String descripcionVehiculo(Models.Vehiculo v) {
-        String marca = v.marca() == null ? "" : v.marca().trim();
-        String modelo = v.modelo() == null ? "" : v.modelo().trim();
-        String texto = (marca + " " + modelo + " " + v.anio()).trim();
-        return texto.isBlank() ? "Vehiculo #" + v.idVehiculo() : texto;
+        return NameResolver.vehiculo(v);
     }
 
     /**
@@ -1236,5 +1232,33 @@ public final class RelationService {
      */
     private static String money(double amount) {
         return String.format("%,.2f", amount);
+    }
+
+    /**
+     * Texto legible del tipo de pago: usa el texto que pudo venir en la
+     * respuesta o lo resuelve por id mediante {@link NameResolver}.
+     *
+     * @param pago pago de referencia
+     * @return nombre del tipo de pago
+     */
+    private static String tipoPagoLegible(Models.Pago pago) {
+        if (pago.tipoPago() != null && !pago.tipoPago().isBlank()) {
+            return pago.tipoPago().trim();
+        }
+        return NameResolver.tipoPago(pago.idTipoPago());
+    }
+
+    /**
+     * Texto legible del metodo de pago: usa el texto que pudo venir en la
+     * respuesta o lo resuelve por id mediante {@link NameResolver}.
+     *
+     * @param pago pago de referencia
+     * @return nombre del metodo de pago
+     */
+    private static String metodoPagoLegible(Models.Pago pago) {
+        if (pago.metodo() != null && !pago.metodo().isBlank()) {
+            return pago.metodo().trim();
+        }
+        return NameResolver.metodoPago(pago.idMetodo());
     }
 }
