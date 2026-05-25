@@ -47,11 +47,28 @@ public final class PageFactory {
     public static <T> VBox tablePage(String title, String subtitle,
                                      TableView<T> table,
                                      Supplier<List<T>> dataSupplier) {
-        return tablePageWithActions(title, subtitle, table, dataSupplier, null, null, null);
+        return tablePageWithActions(title, subtitle, table, dataSupplier,
+                null, null, null, null);
     }
 
     /**
-     * Pagina con tabla y acciones CRUD completas.
+     * Pagina de solo lectura con boton "Ver detalle" por fila.
+     *
+     * <p>Pensada para vistas sin CRUD (como Facturacion) que aun asi deben
+     * permitir explorar las relaciones 360&deg; de cada registro.</p>
+     *
+     * @param onDetail accion "Ver detalle" por fila
+     */
+    public static <T> VBox tablePageWithDetail(String title, String subtitle,
+                                               TableView<T> table,
+                                               Supplier<List<T>> dataSupplier,
+                                               Consumer<T> onDetail) {
+        return tablePageWithActions(title, subtitle, table, dataSupplier,
+                null, null, null, onDetail);
+    }
+
+    /**
+     * Pagina con tabla y acciones CRUD completas (sin "Ver detalle").
      *
      * @param onNew    accion del boton "Nuevo" (null para ocultarlo)
      * @param onEdit   accion "Editar" por fila (null para ocultarla)
@@ -63,6 +80,28 @@ public final class PageFactory {
                                                 Runnable onNew,
                                                 Consumer<T> onEdit,
                                                 Consumer<T> onDelete) {
+        return tablePageWithActions(title, subtitle, table, dataSupplier,
+                onNew, onEdit, onDelete, null);
+    }
+
+    /**
+     * Pagina con tabla, acciones CRUD y boton "Ver detalle" por fila.
+     *
+     * <p>El boton "Ver detalle" abre el panel de relaciones 360&deg; de la
+     * fila. Aparece en la columna "Acciones" junto a Editar / Eliminar.</p>
+     *
+     * @param onNew    accion del boton "Nuevo" (null para ocultarlo)
+     * @param onEdit   accion "Editar" por fila (null para ocultarla)
+     * @param onDelete accion "Eliminar" por fila (null para ocultarla)
+     * @param onDetail accion "Ver detalle" por fila (null para ocultarla)
+     */
+    public static <T> VBox tablePageWithActions(String title, String subtitle,
+                                                TableView<T> table,
+                                                Supplier<List<T>> dataSupplier,
+                                                Runnable onNew,
+                                                Consumer<T> onEdit,
+                                                Consumer<T> onDelete,
+                                                Consumer<T> onDetail) {
         VBox root = new VBox(20);
         root.getStyleClass().add("page");
         root.setPadding(new Insets(28, 32, 32, 32));
@@ -81,8 +120,8 @@ public final class PageFactory {
         table.setPlaceholder(new Label("Sin registros para mostrar"));
         VBox.setVgrow(table, Priority.ALWAYS);
 
-        if (onEdit != null || onDelete != null) {
-            addActionsColumn(table, onEdit, onDelete);
+        if (onEdit != null || onDelete != null || onDetail != null) {
+            addActionsColumn(table, onEdit, onDelete, onDetail);
         }
 
         // Lista observable base + filtro de busqueda
@@ -192,13 +231,14 @@ public final class PageFactory {
         }
     }
 
-    /** Agrega la columna "Acciones" con botones Editar / Eliminar. */
+    /** Agrega la columna "Acciones" con botones Ver detalle / Editar / Eliminar. */
     private static <T> void addActionsColumn(TableView<T> table,
                                              Consumer<T> onEdit,
-                                             Consumer<T> onDelete) {
+                                             Consumer<T> onDelete,
+                                             Consumer<T> onDetail) {
         TableColumn<T, Void> actionsCol = new TableColumn<>("Acciones");
-        actionsCol.setMinWidth(170);
-        actionsCol.setPrefWidth(180);
+        actionsCol.setMinWidth(250);
+        actionsCol.setPrefWidth(270);
         actionsCol.setSortable(false);
         actionsCol.setCellFactory(col -> new TableCell<>() {
             private final HBox container = new HBox(8);
@@ -217,6 +257,12 @@ public final class PageFactory {
                 container.getChildren().clear();
                 T data = getTableView().getItems().get(getIndex());
 
+                if (onDetail != null) {
+                    Button detailBtn = new Button("Ver detalle");
+                    detailBtn.getStyleClass().addAll("btn", "btn-small", "btn-ghost");
+                    detailBtn.setOnAction(e -> onDetail.accept(data));
+                    container.getChildren().add(detailBtn);
+                }
                 if (onEdit != null) {
                     Button editBtn = new Button("Editar");
                     editBtn.getStyleClass().addAll("btn", "btn-small", "btn-info");

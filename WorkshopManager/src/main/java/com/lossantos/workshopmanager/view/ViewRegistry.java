@@ -3,7 +3,10 @@ package com.lossantos.workshopmanager.view;
 import com.lossantos.workshopmanager.config.ApiResource;
 import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.ApiService;
+import com.lossantos.workshopmanager.service.RelationService;
+import com.lossantos.workshopmanager.service.RelationService.Relacion360;
 import com.lossantos.workshopmanager.view.components.PageFactory;
+import com.lossantos.workshopmanager.view.components.RelationDetailDialog;
 import com.lossantos.workshopmanager.view.forms.CatalogoFormBuilder;
 import com.lossantos.workshopmanager.view.forms.CitaFormBuilder;
 import com.lossantos.workshopmanager.view.forms.ClienteFormBuilder;
@@ -19,6 +22,8 @@ import javafx.scene.control.TableView;
 import javafx.scene.layout.Region;
 
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -77,7 +82,8 @@ public final class ViewRegistry {
                 "Gestion de clientes del taller", tv, ApiService::clientes,
                 ClienteFormBuilder::showNewClienteDialog,
                 ClienteFormBuilder::showEditClienteDialog,
-                ClienteFormBuilder::deleteCliente);
+                ClienteFormBuilder::deleteCliente,
+                detalle(RelationService::detalleCliente));
     }
 
     // =====================================================================
@@ -99,7 +105,8 @@ public final class ViewRegistry {
                 "Vehiculos registrados de los clientes", tv, ApiService::vehiculos,
                 VehiculoFormBuilder::showNewVehiculoDialog,
                 VehiculoFormBuilder::showEditVehiculoDialog,
-                VehiculoFormBuilder::deleteVehiculo);
+                VehiculoFormBuilder::deleteVehiculo,
+                detalle(RelationService::detalleVehiculo));
     }
 
     // =====================================================================
@@ -119,7 +126,8 @@ public final class ViewRegistry {
                 "Agenda de citas del taller", tv, ApiService::citas,
                 CitaFormBuilder::showNewCitaDialog,
                 CitaFormBuilder::showEditCitaDialog,
-                CitaFormBuilder::deleteCita);
+                CitaFormBuilder::deleteCita,
+                detalle(RelationService::detalleCita));
     }
 
     // =====================================================================
@@ -140,7 +148,8 @@ public final class ViewRegistry {
                 "Ordenes de servicio y trabajos del taller", tv, ApiService::servicios,
                 ServicioFormBuilder::showNewServicioDialog,
                 ServicioFormBuilder::showEditServicioDialog,
-                ServicioFormBuilder::deleteServicio);
+                ServicioFormBuilder::deleteServicio,
+                detalle(RelationService::detalleServicio));
     }
 
     // =====================================================================
@@ -162,7 +171,8 @@ public final class ViewRegistry {
                 "Catalogo de repuestos y existencias", tv, ApiService::repuestos,
                 RepuestoFormBuilder::showNewRepuestoDialog,
                 RepuestoFormBuilder::showEditRepuestoDialog,
-                RepuestoFormBuilder::deleteRepuesto);
+                RepuestoFormBuilder::deleteRepuesto,
+                detalle(RelationService::detalleRepuesto));
     }
 
     // =====================================================================
@@ -181,7 +191,8 @@ public final class ViewRegistry {
                 "Proveedores de refacciones y materiales", tv, ApiService::proveedores,
                 ProveedorFormBuilder::showNewProveedorDialog,
                 ProveedorFormBuilder::showEditProveedorDialog,
-                ProveedorFormBuilder::deleteProveedor);
+                ProveedorFormBuilder::deleteProveedor,
+                detalle(RelationService::detalleProveedor));
     }
 
     // =====================================================================
@@ -202,7 +213,8 @@ public final class ViewRegistry {
                 "Registro de pagos y abonos", tv, ApiService::pagos,
                 PagoFormBuilder::showNewPagoDialog,
                 PagoFormBuilder::showEditPagoDialog,
-                PagoFormBuilder::deletePago);
+                PagoFormBuilder::deletePago,
+                detalle(RelationService::detallePago));
     }
 
     // =====================================================================
@@ -220,8 +232,9 @@ public final class ViewRegistry {
                 PageFactory.col("Taller", Models.Facturacion::tallerNombre),
                 PageFactory.col("Regimen", Models.Facturacion::regimenFiscal)
         );
-        return PageFactory.tablePage("Facturacion",
-                "Facturas emitidas con datos fiscales", tv, ApiService::facturaciones);
+        return PageFactory.tablePageWithDetail("Facturacion",
+                "Facturas emitidas con datos fiscales", tv, ApiService::facturaciones,
+                detalle(RelationService::detalleFactura));
     }
 
     // =====================================================================
@@ -243,7 +256,8 @@ public final class ViewRegistry {
                 "Plantilla de personal del taller", tv, ApiService::empleados,
                 EmpleadoFormBuilder::showNewEmpleadoDialog,
                 EmpleadoFormBuilder::showEditEmpleadoDialog,
-                EmpleadoFormBuilder::deleteEmpleado);
+                EmpleadoFormBuilder::deleteEmpleado,
+                detalle(RelationService::detalleEmpleado));
     }
 
     // =====================================================================
@@ -262,7 +276,8 @@ public final class ViewRegistry {
                 "Mecanicos y sus especialidades", tv, ApiService::mecanicos,
                 MecanicoFormBuilder::showNewMecanicoDialog,
                 MecanicoFormBuilder::showEditMecanicoDialog,
-                MecanicoFormBuilder::deleteMecanico);
+                MecanicoFormBuilder::deleteMecanico,
+                detalle(RelationService::detalleMecanico));
     }
 
     // =====================================================================
@@ -281,7 +296,8 @@ public final class ViewRegistry {
                 "Sucursales registradas de Los Santos Customs", tv, ApiService::talleres,
                 TallerFormBuilder::showNewTallerDialog,
                 TallerFormBuilder::showEditTallerDialog,
-                TallerFormBuilder::deleteTaller);
+                TallerFormBuilder::deleteTaller,
+                detalle(RelationService::detalleTaller));
     }
 
     // =====================================================================
@@ -342,5 +358,33 @@ public final class ViewRegistry {
                 () -> CatalogoFormBuilder.showNew(resource, singular, conDescripcion),
                 item -> CatalogoFormBuilder.showEdit(resource, singular, conDescripcion, item),
                 item -> CatalogoFormBuilder.delete(resource, singular, item));
+    }
+
+    // =====================================================================
+    //  DETALLE 360  (boton "Ver detalle" por fila)
+    // =====================================================================
+
+    /**
+     * Envuelve un resolver de relaciones en un {@link Consumer} listo para
+     * pasarse como accion "Ver detalle" de una fila.
+     *
+     * <p>Al ejecutarse, cruza la entidad de la fila con el resto de recursos
+     * de la API ({@link RelationService}) y muestra el resultado en un
+     * {@link RelationDetailDialog}. Si la resolucion falla, el error se
+     * registra sin romper la interfaz.</p>
+     *
+     * @param resolver funcion que resuelve las relaciones de la entidad
+     * @param <T>      tipo de entidad de la fila
+     * @return accion "Ver detalle" para esa entidad
+     */
+    private static <T> Consumer<T> detalle(Function<T, Relacion360> resolver) {
+        return item -> {
+            try {
+                RelationDetailDialog.show(resolver.apply(item));
+            } catch (RuntimeException ex) {
+                System.err.println("ViewRegistry: detalle 360 fallo -> "
+                        + ex.getMessage());
+            }
+        };
     }
 }
