@@ -45,14 +45,20 @@ public final class FacturacionFormBuilder {
         List<Models.Pago> pagos = ApiService.pagos();
         ComboBox<Models.Pago> pagoCombo = FormFields.comboBox(pagos, null);
         pagoCombo.setConverter(pagoConverter());
-        TextField idCliente = FormFields.textField("ID cliente", "Ej: 1", null);
-        TextField idTaller = FormFields.textField("ID taller", "Ej: 1", "1");
 
-        form.setUserData(new Object[]{pagoCombo, idCliente, idTaller});
+        List<Models.Cliente> clientes = ApiService.clientes();
+        ComboBox<Models.Cliente> clienteCombo = FormFields.comboBox(clientes, null);
+        clienteCombo.setConverter(clienteConverter());
+
+        List<Models.CatalogoItem> talleres = ApiService.catalogoTalleres();
+        ComboBox<Models.CatalogoItem> tallerCombo = FormFields.comboBox(talleres, null);
+        seleccionarCatalogo(tallerCombo, talleres, 1);
+
+        form.setUserData(new Object[]{pagoCombo, clienteCombo, tallerCombo});
 
         FormFields.addField(form, "Pago a facturar:", pagoCombo);
-        FormFields.addField(form, "ID cliente:", idCliente);
-        FormFields.addField(form, "ID taller:", idTaller);
+        FormFields.addField(form, "Cliente:", clienteCombo);
+        FormFields.addField(form, "Taller:", tallerCombo);
         return form;
     }
 
@@ -60,20 +66,45 @@ public final class FacturacionFormBuilder {
     private static Map<String, Object> collectData(VBox form) {
         Object[] f = (Object[]) form.getUserData();
         ComboBox<Models.Pago> pagoCombo = (ComboBox<Models.Pago>) f[0];
-        TextField idCliente = (TextField) f[1];
-        TextField idTaller = (TextField) f[2];
+        ComboBox<Models.Cliente> clienteCombo = (ComboBox<Models.Cliente>) f[1];
+        ComboBox<Models.CatalogoItem> tallerCombo = (ComboBox<Models.CatalogoItem>) f[2];
 
         Models.Pago pago = pagoCombo.getSelectionModel().getSelectedItem();
+        Models.Cliente cliente = clienteCombo.getSelectionModel().getSelectedItem();
+        Models.CatalogoItem taller = tallerCombo.getSelectionModel().getSelectedItem();
         Map<String, Object> data = new HashMap<>();
         data.put("idPago", pago != null ? pago.idPago() : null);
-        data.put("idCliente", parseInt(idCliente.getText()));
-        data.put("idTaller", parseInt(idTaller.getText()));
+        data.put("idCliente", cliente != null ? cliente.idCliente() : null);
+        data.put("idTaller", taller != null ? taller.id() : null);
         return data;
     }
 
-    private static Integer parseInt(String value) {
-        try { return Integer.parseInt(value.trim()); }
-        catch (Exception ex) { return null; }
+    private static void seleccionarCatalogo(
+            ComboBox<Models.CatalogoItem> combo,
+            List<Models.CatalogoItem> items,
+            Integer id) {
+        if (id == null || id <= 0) {
+            return;
+        }
+        items.stream()
+                .filter(c -> c.id() == id)
+                .findFirst()
+                .ifPresent(c -> combo.getSelectionModel().select(c));
+    }
+
+    private static javafx.util.StringConverter<Models.Cliente> clienteConverter() {
+        return new javafx.util.StringConverter<>() {
+            @Override public String toString(Models.Cliente c) {
+                if (c == null) {
+                    return "";
+                }
+                String nombre = c.nombreCompleto();
+                return c.rfc() == null || c.rfc().isBlank()
+                        ? nombre
+                        : nombre + " — RFC " + c.rfc();
+            }
+            @Override public Models.Cliente fromString(String string) { return null; }
+        };
     }
 
     private static javafx.util.StringConverter<Models.Pago> pagoConverter() {

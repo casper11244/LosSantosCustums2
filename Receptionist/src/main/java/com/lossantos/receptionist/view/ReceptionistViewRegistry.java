@@ -173,6 +173,9 @@ public final class ReceptionistViewRegistry {
                 PageFactory.col("Cliente", Models.Cita::clienteNombre),
                 PageFactory.col("Fecha y hora", Models.Cita::fechaHora),
                 PageFactory.col("Estado", Models.Cita::estadoCita),
+                PageFactory.col("Taller",
+                        c -> c.tallerNombre() == null || c.tallerNombre().isBlank()
+                                ? "-" : c.tallerNombre()),
                 PageFactory.col("Motivo cancelacion",
                         c -> c.motivoCancelacion() == null
                                 ? "-" : c.motivoCancelacion()),
@@ -211,6 +214,9 @@ public final class ReceptionistViewRegistry {
                         Models.Servicio::tipoServicio),
                 PageFactory.col("Estado",
                         Models.Servicio::estadoServicio),
+                PageFactory.col("Mecanico",
+                        s -> s.mecanicoNombre() == null || s.mecanicoNombre().isBlank()
+                                ? "-" : s.mecanicoNombre()),
                 PageFactory.col("Total",
                         s -> formatMoney(s.total())),
                 PageFactory.col("Fecha",

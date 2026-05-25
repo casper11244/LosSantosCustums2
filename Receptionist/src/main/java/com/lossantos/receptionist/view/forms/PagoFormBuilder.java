@@ -68,9 +68,18 @@ public final class PagoFormBuilder {
                     .findFirst().ifPresent(s -> servicioCombo.getSelectionModel().select(s));
         }
 
-        TextField idTipoPago = FormFields.textField("ID tipo pago", "Ej: 1", "1");
-        TextField idEstadoPago = FormFields.textField("ID estado pago", "Ej: 1", "1");
-        TextField idMetodo = FormFields.textField("ID metodo", "Ej: 2", "2");
+        List<Models.CatalogoItem> tipos = ApiService.catalogoTiposPago();
+        List<Models.CatalogoItem> estados = ApiService.catalogoEstadosPago();
+        List<Models.CatalogoItem> metodos = ApiService.catalogoMetodosPago();
+
+        ComboBox<Models.CatalogoItem> tipoCombo = FormFields.comboBox(tipos, null);
+        ComboBox<Models.CatalogoItem> estadoCombo = FormFields.comboBox(estados, null);
+        ComboBox<Models.CatalogoItem> metodoCombo = FormFields.comboBox(metodos, null);
+
+        seleccionarCatalogo(tipoCombo, tipos, pago != null ? pago.idTipoPago() : null);
+        seleccionarCatalogo(estadoCombo, estados, pago != null ? pago.idEstadoPago() : null);
+        seleccionarCatalogo(metodoCombo, metodos, pago != null ? pago.idMetodo() : null);
+
         TextField monto = FormFields.textField("Monto", "Ej: 1500.00",
                 pago != null ? String.valueOf(pago.monto()) : null);
         TextField fecha = FormFields.textField("Fecha", "Ej: 2025-06-15T11:00:00",
@@ -78,36 +87,53 @@ public final class PagoFormBuilder {
         TextField referencia = FormFields.textField("Referencia", "Ej: PAGO-001",
                 pago != null ? pago.referencia() : null);
 
-        form.setUserData(new Object[]{servicioCombo, idTipoPago, idEstadoPago, idMetodo,
-                monto, fecha, referencia});
+        form.setUserData(new Object[]{
+                servicioCombo, tipoCombo, estadoCombo, metodoCombo, monto, fecha, referencia});
 
         FormFields.addField(form, "Servicio:", servicioCombo);
-        FormFields.addField(form, "ID tipo pago:", idTipoPago);
-        FormFields.addField(form, "ID estado pago:", idEstadoPago);
-        FormFields.addField(form, "ID metodo:", idMetodo);
+        FormFields.addField(form, "Tipo de pago:", tipoCombo);
+        FormFields.addField(form, "Estado del pago:", estadoCombo);
+        FormFields.addField(form, "Metodo de pago:", metodoCombo);
         FormFields.addField(form, "Monto ($):", monto);
         FormFields.addField(form, "Fecha:", fecha);
         FormFields.addField(form, "Referencia:", referencia);
         return form;
     }
 
+    private static void seleccionarCatalogo(
+            ComboBox<Models.CatalogoItem> combo,
+            List<Models.CatalogoItem> items,
+            Integer id) {
+        if (id == null || id <= 0) {
+            return;
+        }
+        items.stream()
+                .filter(c -> c.id() == id)
+                .findFirst()
+                .ifPresent(c -> combo.getSelectionModel().select(c));
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> collectData(VBox form) {
         Object[] f = (Object[]) form.getUserData();
         ComboBox<Models.Servicio> servicioCombo = (ComboBox<Models.Servicio>) f[0];
-        TextField idTipoPago = (TextField) f[1];
-        TextField idEstadoPago = (TextField) f[2];
-        TextField idMetodo = (TextField) f[3];
+        ComboBox<Models.CatalogoItem> tipoCombo = (ComboBox<Models.CatalogoItem>) f[1];
+        ComboBox<Models.CatalogoItem> estadoCombo = (ComboBox<Models.CatalogoItem>) f[2];
+        ComboBox<Models.CatalogoItem> metodoCombo = (ComboBox<Models.CatalogoItem>) f[3];
         TextField monto = (TextField) f[4];
         TextField fecha = (TextField) f[5];
         TextField referencia = (TextField) f[6];
 
         Models.Servicio servicio = servicioCombo.getSelectionModel().getSelectedItem();
+        Models.CatalogoItem tipo = tipoCombo.getSelectionModel().getSelectedItem();
+        Models.CatalogoItem estado = estadoCombo.getSelectionModel().getSelectedItem();
+        Models.CatalogoItem metodo = metodoCombo.getSelectionModel().getSelectedItem();
+
         Map<String, Object> data = new HashMap<>();
         data.put("idServicio", servicio != null ? servicio.idServicio() : null);
-        data.put("idTipoPago", parseInt(idTipoPago.getText()));
-        data.put("idEstadoPago", parseInt(idEstadoPago.getText()));
-        data.put("idMetodo", parseInt(idMetodo.getText()));
+        data.put("idTipoPago", tipo != null ? tipo.id() : null);
+        data.put("idEstadoPago", estado != null ? estado.id() : null);
+        data.put("idMetodo", metodo != null ? metodo.id() : null);
         data.put("monto", parseDouble(monto.getText()));
         data.put("fecha", text(fecha));
         data.put("referencia", text(referencia));
@@ -118,14 +144,12 @@ public final class PagoFormBuilder {
         return field.getText() == null ? "" : field.getText().trim();
     }
 
-    private static Integer parseInt(String value) {
-        try { return Integer.parseInt(value.trim()); }
-        catch (Exception ex) { return null; }
-    }
-
     private static Double parseDouble(String value) {
-        try { return Double.parseDouble(value.trim()); }
-        catch (Exception ex) { return 0.0; }
+        try {
+            return Double.parseDouble(value.trim());
+        } catch (Exception ex) {
+            return 0.0;
+        }
     }
 
     private static javafx.util.StringConverter<Models.Servicio> servicioConverter() {

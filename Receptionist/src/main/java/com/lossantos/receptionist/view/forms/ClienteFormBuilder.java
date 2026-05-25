@@ -212,11 +212,15 @@ public final class ClienteFormBuilder {
             FormFields.addField(form, "Estado:", estado);
             FormFields.addField(form, "Codigo postal:", cp);
         } else {
-            TextField idDireccion = FormFields.textField("ID direccion", "Ej: 1", null);
+            List<Models.CatalogoItem> direcciones = ApiService.catalogoDirecciones();
+            ComboBox<Models.CatalogoItem> direccionCombo =
+                    FormFields.comboBox(direcciones, null);
+            seleccionarCatalogo(direccionCombo, direcciones, cliente.idDireccion());
+
             TextField idAutenticacion = FormFields.textField("ID autenticacion", "Ej: 1", null);
 
             form.setUserData(new Object[]{nombre, apellidoP, apellidoM, rfc,
-                    telefono, correo, idDireccion, idAutenticacion});
+                    telefono, correo, direccionCombo, idAutenticacion});
 
             FormFields.addField(form, "Nombre(s):", nombre);
             FormFields.addField(form, "Apellido paterno:", apellidoP);
@@ -224,7 +228,7 @@ public final class ClienteFormBuilder {
             FormFields.addField(form, "RFC:", rfc);
             FormFields.addField(form, "Telefono:", telefono);
             FormFields.addField(form, "Correo electronico:", correo);
-            FormFields.addField(form, "ID direccion:", idDireccion);
+            FormFields.addField(form, "Direccion:", direccionCombo);
             FormFields.addField(form, "ID autenticacion:", idAutenticacion);
         }
         return form;
@@ -274,9 +278,11 @@ public final class ClienteFormBuilder {
         TextField rfc = (TextField) f[3];
         TextField telefono = (TextField) f[4];
         TextField correo = (TextField) f[5];
-        TextField idDireccion = (TextField) f[6];
+        ComboBox<Models.CatalogoItem> direccionCombo =
+                (ComboBox<Models.CatalogoItem>) f[6];
         TextField idAutenticacion = (TextField) f[7];
 
+        Models.CatalogoItem direccion = direccionCombo.getSelectionModel().getSelectedItem();
         Map<String, Object> data = new HashMap<>();
         data.put("nombre", text(nombre));
         data.put("apellidoP", text(apellidoP));
@@ -284,9 +290,22 @@ public final class ClienteFormBuilder {
         data.put("rfc", text(rfc));
         data.put("telefono", text(telefono));
         data.put("correo", text(correo));
-        data.put("idDireccion", parseInt(idDireccion.getText()));
+        data.put("idDireccion", direccion != null ? direccion.id() : null);
         data.put("idAutenticacion", parseInt(idAutenticacion.getText()));
         return data;
+    }
+
+    private static void seleccionarCatalogo(
+            ComboBox<Models.CatalogoItem> combo,
+            List<Models.CatalogoItem> items,
+            Integer id) {
+        if (id == null || id <= 0) {
+            return;
+        }
+        items.stream()
+                .filter(c -> c.id() == id)
+                .findFirst()
+                .ifPresent(c -> combo.getSelectionModel().select(c));
     }
 
     private static String text(TextField field) {

@@ -42,7 +42,8 @@ public final class Models {
             String rfc,
             String telefono,
             String correo,
-            String direccion
+            String direccion,
+            Integer idDireccion
     ) {
         /** @return nombre completo del cliente */
         public String nombreCompleto() {
@@ -76,7 +77,8 @@ public final class Models {
             String modelo,
             int anio,
             String color,
-            int kilometraje
+            int kilometraje,
+            Integer idVersion
     ) {
         /** @return descripcion corta del vehiculo */
         public String descripcion() {
@@ -120,6 +122,15 @@ public final class Models {
         }
     }
 
+    /** Version de modelo (GET /api/version-modelo) para alta de vehiculos. */
+    public record VersionModelo(int idVersion, String etiqueta) {
+        @Override
+        public String toString() {
+            return etiqueta == null || etiqueta.isBlank()
+                    ? String.valueOf(idVersion) : etiqueta;
+        }
+    }
+
     // ════════════════════════════════════════════════════════════════
     // CITA  ->  cita de un vehiculo en el taller
     // Endpoint: /api/cita
@@ -142,7 +153,10 @@ public final class Models {
             String clienteNombre,
             String fechaHora,
             String estadoCita,
-            String motivoCancelacion
+            String motivoCancelacion,
+            Integer idEstadoCita,
+            Integer idTaller,
+            String tallerNombre
     ) { }
 
     // ════════════════════════════════════════════════════════════════
@@ -167,7 +181,12 @@ public final class Models {
             String tipoServicio,
             String estadoServicio,
             double total,
-            String fechaRegistro
+            String fechaRegistro,
+            Integer idCita,
+            Integer idTipoServicio,
+            Integer idMecanico,
+            Integer idEstadoServicio,
+            String mecanicoNombre
     ) { }
 
     // ════════════════════════════════════════════════════════════════
@@ -190,12 +209,28 @@ public final class Models {
             int idPago,
             int idServicio,
             String clienteNombre,
+            Integer idTipoPago,
             String tipoPago,
+            Integer idEstadoPago,
             String estadoPago,
+            Integer idMetodo,
             String metodo,
             double monto,
             String referencia
     ) { }
+
+    // ════════════════════════════════════════════════════════════════
+    // CATALOGO  ->  tipo-pago, estado-pago, metodo, etc.
+    // ════════════════════════════════════════════════════════════════
+    /**
+     * Entrada de catalogo con id numerico y nombre legible.
+     */
+    public record CatalogoItem(int id, String nombre) {
+        @Override
+        public String toString() {
+            return nombre == null || nombre.isBlank() ? String.valueOf(id) : nombre;
+        }
+    }
 
     // ════════════════════════════════════════════════════════════════
     // FACTURACION  ->  factura de un pago
@@ -298,7 +333,8 @@ public final class Models {
             String nombreCompleto,
             String especialidad,
             String certificaciones,
-            boolean disponible
+            boolean disponible,
+            Integer idEmpleado
     ) {
         /** @return texto legible de disponibilidad */
         public String disponibilidadTexto() {
@@ -330,7 +366,8 @@ public final class Models {
             int stock,
             int minStock,
             String codigoFabricante,
-            String proveedor
+            String proveedor,
+            Integer idProveedor
     ) {
         /** @return estado de inventario para mostrarse en recepcion */
         public String estadoStock() {
@@ -359,7 +396,8 @@ public final class Models {
             String nombre,
             String rfc,
             String regimenFiscal,
-            String direccion
+            String direccion,
+            Integer idDireccion
     ) { }
 
     // ════════════════════════════════════════════════════════════════

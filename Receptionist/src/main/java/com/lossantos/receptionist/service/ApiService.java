@@ -15,6 +15,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,8 +40,9 @@ public final class ApiService {
     public static List<Models.Cliente> clientes() {
         if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.clientes();
         try {
-            return getList(ApiResource.CLIENTE).stream()
-                    .map(ApiService::mapCliente)
+            CatalogResolver ctx = CatalogCache.get();
+            return fetchMaps(ApiResource.CLIENTE).stream()
+                    .map(ctx::mapCliente)
                     .toList();
         } catch (Exception ex) {
             logError("GET", ApiResource.CLIENTE, ex);
@@ -51,8 +53,9 @@ public final class ApiService {
     public static List<Models.Vehiculo> vehiculos() {
         if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.vehiculos();
         try {
-            return getList(ApiResource.VEHICULO).stream()
-                    .map(ApiService::mapVehiculo)
+            CatalogResolver ctx = CatalogCache.get();
+            return fetchMaps(ApiResource.VEHICULO).stream()
+                    .map(ctx::mapVehiculo)
                     .toList();
         } catch (Exception ex) {
             logError("GET", ApiResource.VEHICULO, ex);
@@ -99,8 +102,9 @@ public final class ApiService {
     public static List<Models.Cita> citas() {
         if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.citas();
         try {
-            return getList(ApiResource.CITA).stream()
-                    .map(ApiService::mapCita)
+            CatalogResolver ctx = CatalogCache.get();
+            return fetchMaps(ApiResource.CITA).stream()
+                    .map(ctx::mapCita)
                     .toList();
         } catch (Exception ex) {
             logError("GET", ApiResource.CITA, ex);
@@ -111,8 +115,9 @@ public final class ApiService {
     public static List<Models.Servicio> servicios() {
         if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.servicios();
         try {
-            return getList(ApiResource.SERVICIO).stream()
-                    .map(ApiService::mapServicio)
+            CatalogResolver ctx = CatalogCache.get();
+            return fetchMaps(ApiResource.SERVICIO).stream()
+                    .map(ctx::mapServicio)
                     .toList();
         } catch (Exception ex) {
             logError("GET", ApiResource.SERVICIO, ex);
@@ -123,13 +128,98 @@ public final class ApiService {
     public static List<Models.Pago> pagos() {
         if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.pagos();
         try {
-            return getList(ApiResource.PAGO).stream()
-                    .map(ApiService::mapPago)
+            CatalogResolver ctx = CatalogCache.get();
+            return fetchMaps(ApiResource.PAGO).stream()
+                    .map(ctx::mapPago)
                     .toList();
         } catch (Exception ex) {
             logError("GET", ApiResource.PAGO, ex);
             return MockDataProvider.pagos();
         }
+    }
+
+    public static List<Models.CatalogoItem> catalogoTiposPago() {
+        return catalogoLista(ApiResource.TIPO_PAGO, "idTipoPago");
+    }
+
+    public static List<Models.CatalogoItem> catalogoEstadosPago() {
+        return catalogoLista(ApiResource.ESTADO_PAGO, "idEstadoPago");
+    }
+
+    public static List<Models.CatalogoItem> catalogoMetodosPago() {
+        return catalogoLista(ApiResource.METODO, "idMetodo");
+    }
+
+    public static List<Models.CatalogoItem> catalogoEstadosCita() {
+        return catalogoLista(ApiResource.ESTADO_CITA, "idEstadoCita");
+    }
+
+    public static List<Models.CatalogoItem> catalogoTiposServicio() {
+        return catalogoLista(ApiResource.TIPO_SERVICIO, "idTipoServicio");
+    }
+
+    public static List<Models.CatalogoItem> catalogoEstadosServicio() {
+        return catalogoLista(ApiResource.ESTADO_SERVICIO, "idEstadoServicio");
+    }
+
+    public static List<Models.CatalogoItem> catalogoTalleres() {
+        return catalogoLista(ApiResource.TALLER, "idTaller");
+    }
+
+    public static List<Models.CatalogoItem> catalogoDirecciones() {
+        if (ApiConfig.USE_MOCK_DATA) {
+            return MockDataProvider.direccionesCatalogo();
+        }
+        try {
+            return CatalogCache.get().direccionesLista();
+        } catch (Exception ex) {
+            return catalogoLista(ApiResource.DIRECCION, "idDireccion");
+        }
+    }
+
+    public static List<Models.VersionModelo> versionesModelo() {
+        if (ApiConfig.USE_MOCK_DATA) {
+            return MockDataProvider.versionesModelo();
+        }
+        try {
+            return CatalogCache.get().versionesModelo();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.VERSION_MODELO, ex);
+            return List.of();
+        }
+    }
+
+    static List<Models.CatalogoItem> catalogoLista(
+            ApiResource resource, String idKey) {
+        if (ApiConfig.USE_MOCK_DATA) {
+            return MockDataProvider.catalogo(resource);
+        }
+        try {
+            CatalogResolver ctx = CatalogCache.get();
+            List<Models.CatalogoItem> cached = ctx.catalogo(resource, idKey);
+            if (!cached.isEmpty()) {
+                return cached;
+            }
+            return fetchMaps(resource).stream()
+                    .map(m -> mapCatalogoItem(m, idKey))
+                    .filter(c -> c.id() > 0)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", resource, ex);
+            return List.of();
+        }
+    }
+
+    static List<Map<String, Object>> fetchMaps(ApiResource resource)
+            throws IOException, InterruptedException {
+        return getList(resource);
+    }
+
+    private static Models.CatalogoItem mapCatalogoItem(
+            Map<String, Object> m, String idKey) {
+        int id = ApiMaps.firstInt(m, idKey, "id");
+        String nombre = ApiMaps.nombreCatalogo(m);
+        return new Models.CatalogoItem(id, nombre);
     }
 
     public static List<Models.Facturacion> facturacion() {
@@ -192,8 +282,9 @@ public final class ApiService {
     public static List<Models.Mecanico> mecanicos() {
         if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.mecanicos();
         try {
-            return getList(ApiResource.MECANICO).stream()
-                    .map(ApiService::mapMecanico)
+            CatalogResolver ctx = CatalogCache.get();
+            return fetchMaps(ApiResource.MECANICO).stream()
+                    .map(ctx::mapMecanico)
                     .toList();
         } catch (Exception ex) {
             logError("GET", ApiResource.MECANICO, ex);
@@ -204,8 +295,9 @@ public final class ApiService {
     public static List<Models.Repuesto> repuestos() {
         if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.repuestos();
         try {
-            return getList(ApiResource.REPUESTO).stream()
-                    .map(ApiService::mapRepuesto)
+            CatalogResolver ctx = CatalogCache.get();
+            return fetchMaps(ApiResource.REPUESTO).stream()
+                    .map(ctx::mapRepuesto)
                     .toList();
         } catch (Exception ex) {
             logError("GET", ApiResource.REPUESTO, ex);
@@ -216,8 +308,9 @@ public final class ApiService {
     public static List<Models.Taller> talleres() {
         if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.talleres();
         try {
-            return getList(ApiResource.TALLER).stream()
-                    .map(ApiService::mapTaller)
+            CatalogResolver ctx = CatalogCache.get();
+            return fetchMaps(ApiResource.TALLER).stream()
+                    .map(ctx::mapTaller)
                     .toList();
         } catch (Exception ex) {
             logError("GET", ApiResource.TALLER, ex);
@@ -258,8 +351,9 @@ public final class ApiService {
     public static List<Models.HistorialVehiculo> historialVehiculo() {
         if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.historialVehiculo();
         try {
-            return getList(ApiResource.HISTORIAL_VEHICULO).stream()
-                    .map(ApiService::mapHistorialVehiculo)
+            CatalogResolver ctx = CatalogCache.get();
+            return fetchMaps(ApiResource.HISTORIAL_VEHICULO).stream()
+                    .map(ctx::mapHistorial)
                     .toList();
         } catch (Exception ex) {
             logError("GET", ApiResource.HISTORIAL_VEHICULO, ex);
@@ -504,72 +598,6 @@ public final class ApiService {
         );
     }
 
-    private static Models.Cliente mapCliente(Map<String, Object> m) {
-        String direccion = firstText(m, "direccion", "direccionCompleta");
-        if (direccion.isBlank() && m.get("idDireccion") != null) direccion = "Direccion #" + asInt(m.get("idDireccion"));
-        return new Models.Cliente(
-                firstInt(m, "idCliente", "id"),
-                firstText(m, "nombre", "nombres"),
-                firstText(m, "apellidoP", "apellidoPaterno"),
-                firstText(m, "apellidoM", "apellidoMaterno"),
-                firstText(m, "rfc"),
-                firstText(m, "telefono"),
-                firstText(m, "correo", "email"),
-                direccion);
-    }
-
-    private static Models.Vehiculo mapVehiculo(Map<String, Object> m) {
-        int idVersion = firstInt(m, "idVersion", "idVersionModelo");
-        String marca = firstText(m, "marca", "nombreMarca");
-        String modelo = firstText(m, "modelo", "nombreModelo");
-        if (marca.isBlank()) marca = idVersion > 0 ? "Version" : "Vehiculo";
-        if (modelo.isBlank()) modelo = idVersion > 0 ? "#" + idVersion : "";
-        return new Models.Vehiculo(
-                firstInt(m, "idVehiculo", "id"),
-                firstInt(m, "idCliente"),
-                firstText(m, "clienteNombre", "nombreCliente", "cliente"),
-                firstText(m, "placas"),
-                marca,
-                modelo,
-                firstInt(m, "anio", "año"),
-                firstText(m, "color"),
-                firstInt(m, "kilometraje"));
-    }
-
-    private static Models.Cita mapCita(Map<String, Object> m) {
-        return new Models.Cita(
-                firstInt(m, "idCita", "id"),
-                firstInt(m, "idVehiculo"),
-                firstText(m, "vehiculoDescripcion", "vehiculo"),
-                firstText(m, "clienteNombre", "cliente"),
-                firstText(m, "fechaHora"),
-                firstText(m, "estadoCita", "estado"),
-                nullableText(m, "motivoCancelacion"));
-    }
-
-    private static Models.Servicio mapServicio(Map<String, Object> m) {
-        return new Models.Servicio(
-                firstInt(m, "idServicio", "id"),
-                firstText(m, "vehiculoDescripcion", "vehiculo"),
-                firstText(m, "clienteNombre", "cliente"),
-                firstText(m, "tipoServicio", "tipo"),
-                firstText(m, "estadoServicio", "estado"),
-                firstDouble(m, "total", "precioAplicado"),
-                firstText(m, "fechaRegistro"));
-    }
-
-    private static Models.Pago mapPago(Map<String, Object> m) {
-        return new Models.Pago(
-                firstInt(m, "idPago", "id"),
-                firstInt(m, "idServicio"),
-                firstText(m, "clienteNombre", "cliente"),
-                firstText(m, "tipoPago"),
-                firstText(m, "estadoPago"),
-                firstText(m, "metodo", "metodoPago"),
-                firstDouble(m, "monto"),
-                firstText(m, "referencia"));
-    }
-
     private static Models.Facturacion mapFacturacion(Map<String, Object> m) {
         Integer idCliente = nullableInt(m, "idCliente");
         return new Models.Facturacion(
@@ -665,48 +693,6 @@ public final class ApiService {
             }
         }
         return null;
-    }
-
-    private static Models.Mecanico mapMecanico(Map<String, Object> m) {
-        String nombre = firstText(m, "nombreCompleto", "empleado", "nombre");
-        return new Models.Mecanico(
-                firstInt(m, "idMecanico", "id"),
-                nombre,
-                firstText(m, "especialidad"),
-                firstText(m, "certificaciones"),
-                firstBool(m, "disponible"));
-    }
-
-    private static Models.Repuesto mapRepuesto(Map<String, Object> m) {
-        return new Models.Repuesto(
-                firstInt(m, "idRepuesto", "id"),
-                firstText(m, "nombre"),
-                firstText(m, "marca"),
-                firstDouble(m, "precioUnitario"),
-                firstInt(m, "stock"),
-                firstInt(m, "minStock"),
-                firstText(m, "codigoFabricante"),
-                firstText(m, "proveedor", "nombreProveedor"));
-    }
-
-    private static Models.Taller mapTaller(Map<String, Object> m) {
-        return new Models.Taller(
-                firstInt(m, "idTaller", "id"),
-                firstText(m, "nombre"),
-                firstText(m, "rfc"),
-                firstText(m, "regimenFiscal"),
-                firstText(m, "direccion", "direccionCompleta"));
-    }
-
-    private static Models.HistorialVehiculo mapHistorialVehiculo(Map<String, Object> m) {
-        return new Models.HistorialVehiculo(
-                firstInt(m, "idHistorial", "idHistorialVehiculo", "id"),
-                firstText(m, "vehiculoDescripcion", "vehiculo"),
-                firstText(m, "clienteNombre", "cliente"),
-                firstText(m, "tipoServicio", "servicio"),
-                firstText(m, "estadoServicio", "estado"),
-                firstText(m, "fechaServicio", "fecha"),
-                firstText(m, "observaciones"));
     }
 
     private static int firstInt(Map<String, Object> m, String... keys) {

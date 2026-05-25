@@ -70,17 +70,25 @@ public final class CitaFormBuilder {
         TextField fechaHora = FormFields.textField("Fecha y hora",
                 "Formato API: 2025-06-15T10:00:00",
                 cita != null ? cita.fechaHora() : null);
-        TextField idEstadoCita = FormFields.textField("ID estado cita", "Ej: 1", "1");
-        TextField idTaller = FormFields.textField("ID taller", "Ej: 1", "1");
+
+        List<Models.CatalogoItem> estados = ApiService.catalogoEstadosCita();
+        List<Models.CatalogoItem> talleres = ApiService.catalogoTalleres();
+        ComboBox<Models.CatalogoItem> estadoCombo = FormFields.comboBox(estados, null);
+        ComboBox<Models.CatalogoItem> tallerCombo = FormFields.comboBox(talleres, null);
+        seleccionarCatalogo(estadoCombo, estados,
+                cita != null ? cita.idEstadoCita() : 1);
+        seleccionarCatalogo(tallerCombo, talleres,
+                cita != null ? cita.idTaller() : 1);
+
         TextField motivo = FormFields.textField("Motivo de cancelacion", "Solo si se cancela la cita",
                 cita != null ? cita.motivoCancelacion() : null);
 
-        form.setUserData(new Object[]{vehiculoCombo, fechaHora, idEstadoCita, idTaller, motivo});
+        form.setUserData(new Object[]{vehiculoCombo, fechaHora, estadoCombo, tallerCombo, motivo});
 
         FormFields.addField(form, "Vehiculo:", vehiculoCombo);
         FormFields.addField(form, "Fecha y hora:", fechaHora);
-        FormFields.addField(form, "ID estado cita:", idEstadoCita);
-        FormFields.addField(form, "ID taller:", idTaller);
+        FormFields.addField(form, "Estado de la cita:", estadoCombo);
+        FormFields.addField(form, "Taller:", tallerCombo);
         FormFields.addField(form, "Motivo de cancelacion:", motivo);
         return form;
     }
@@ -90,18 +98,33 @@ public final class CitaFormBuilder {
         Object[] f = (Object[]) form.getUserData();
         ComboBox<Models.Vehiculo> vehiculoCombo = (ComboBox<Models.Vehiculo>) f[0];
         TextField fechaHora = (TextField) f[1];
-        TextField idEstadoCita = (TextField) f[2];
-        TextField idTaller = (TextField) f[3];
+        ComboBox<Models.CatalogoItem> estadoCombo = (ComboBox<Models.CatalogoItem>) f[2];
+        ComboBox<Models.CatalogoItem> tallerCombo = (ComboBox<Models.CatalogoItem>) f[3];
         TextField motivo = (TextField) f[4];
 
         Models.Vehiculo vehiculo = vehiculoCombo.getSelectionModel().getSelectedItem();
+        Models.CatalogoItem estado = estadoCombo.getSelectionModel().getSelectedItem();
+        Models.CatalogoItem taller = tallerCombo.getSelectionModel().getSelectedItem();
         Map<String, Object> data = new HashMap<>();
         data.put("idVehiculo", vehiculo != null ? vehiculo.idVehiculo() : null);
         data.put("fechaHora", text(fechaHora));
         data.put("motivoCancelacion", text(motivo).isBlank() ? null : text(motivo));
-        data.put("idEstadoCita", parseInt(idEstadoCita.getText()));
-        data.put("idTaller", parseInt(idTaller.getText()));
+        data.put("idEstadoCita", estado != null ? estado.id() : null);
+        data.put("idTaller", taller != null ? taller.id() : null);
         return data;
+    }
+
+    private static void seleccionarCatalogo(
+            ComboBox<Models.CatalogoItem> combo,
+            List<Models.CatalogoItem> items,
+            Integer id) {
+        if (id == null || id <= 0) {
+            return;
+        }
+        items.stream()
+                .filter(c -> c.id() == id)
+                .findFirst()
+                .ifPresent(c -> combo.getSelectionModel().select(c));
     }
 
     private static String text(TextField field) {

@@ -67,11 +67,15 @@ public final class VehiculoFormBuilder {
                     .findFirst().ifPresent(c -> clienteCombo.getSelectionModel().select(c));
         }
 
-        List<Models.Modelo> modelos = ApiService.modelos();
-        ComboBox<Models.Modelo> modeloCombo = FormFields.comboBox(modelos, null);
-        modeloCombo.setConverter(modeloConverter());
+        List<Models.VersionModelo> versiones = ApiService.versionesModelo();
+        ComboBox<Models.VersionModelo> versionCombo = FormFields.comboBox(versiones, null);
+        if (vehiculo != null && vehiculo.idVersion() != null) {
+            versiones.stream()
+                    .filter(v -> v.idVersion() == vehiculo.idVersion())
+                    .findFirst()
+                    .ifPresent(v -> versionCombo.getSelectionModel().select(v));
+        }
 
-        TextField idVersionManual = FormFields.textField("ID version modelo", "Ej: 3", null);
         TextField placas = FormFields.textField("Placas", "Ej: ABC1234",
                 vehiculo != null ? vehiculo.placas() : null);
         TextField anio = FormFields.textField("Anio", "Ej: 2023",
@@ -81,11 +85,10 @@ public final class VehiculoFormBuilder {
         TextField kilometraje = FormFields.textField("Kilometraje", "Ej: 15000",
                 vehiculo != null ? String.valueOf(vehiculo.kilometraje()) : null);
 
-        form.setUserData(new Object[]{clienteCombo, modeloCombo, idVersionManual, placas, anio, color, kilometraje});
+        form.setUserData(new Object[]{clienteCombo, versionCombo, placas, anio, color, kilometraje});
 
         FormFields.addField(form, "Cliente propietario:", clienteCombo);
-        FormFields.addField(form, "Modelo / version del catalogo:", modeloCombo);
-        FormFields.addField(form, "ID version modelo manual:", idVersionManual);
+        FormFields.addField(form, "Version de modelo:", versionCombo);
         FormFields.addField(form, "Placas:", placas);
         FormFields.addField(form, "Anio:", anio);
         FormFields.addField(form, "Color:", color);
@@ -97,16 +100,15 @@ public final class VehiculoFormBuilder {
     private static Map<String, Object> collectData(VBox form) {
         Object[] f = (Object[]) form.getUserData();
         ComboBox<Models.Cliente> clienteCombo = (ComboBox<Models.Cliente>) f[0];
-        ComboBox<Models.Modelo> modeloCombo = (ComboBox<Models.Modelo>) f[1];
-        TextField idVersionManual = (TextField) f[2];
-        TextField placas = (TextField) f[3];
-        TextField anio = (TextField) f[4];
-        TextField color = (TextField) f[5];
-        TextField kilometraje = (TextField) f[6];
+        ComboBox<Models.VersionModelo> versionCombo = (ComboBox<Models.VersionModelo>) f[1];
+        TextField placas = (TextField) f[2];
+        TextField anio = (TextField) f[3];
+        TextField color = (TextField) f[4];
+        TextField kilometraje = (TextField) f[5];
 
         Models.Cliente cliente = clienteCombo.getSelectionModel().getSelectedItem();
-        Models.Modelo modelo = modeloCombo.getSelectionModel().getSelectedItem();
-        Integer idVersion = modelo != null ? modelo.idModelo() : parseInt(idVersionManual.getText());
+        Models.VersionModelo version = versionCombo.getSelectionModel().getSelectedItem();
+        Integer idVersion = version != null ? version.idVersion() : null;
 
         Map<String, Object> data = new HashMap<>();
         data.put("idCliente", cliente != null ? cliente.idCliente() : null);
@@ -136,12 +138,4 @@ public final class VehiculoFormBuilder {
         };
     }
 
-    private static javafx.util.StringConverter<Models.Modelo> modeloConverter() {
-        return new javafx.util.StringConverter<>() {
-            @Override public String toString(Models.Modelo m) {
-                return m == null ? "" : "#" + m.idModelo() + " - " + m.descripcion();
-            }
-            @Override public Models.Modelo fromString(String string) { return null; }
-        };
-    }
 }

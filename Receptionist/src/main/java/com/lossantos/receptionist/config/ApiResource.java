@@ -42,6 +42,15 @@ public enum ApiResource {
     /** Pagos de los servicios. */
     PAGO        ("pago",        "Pagos"),
 
+    /** Catalogo: tipo de pago (efectivo, tarjeta, etc.). */
+    TIPO_PAGO   ("tipo-pago",   "Tipos de Pago"),
+
+    /** Catalogo: estado del pago (pagado, pendiente, etc.). */
+    ESTADO_PAGO ("estado-pago", "Estados de Pago"),
+
+    /** Catalogo: metodo de pago (transferencia, deposito, etc.). */
+    METODO      ("metodo",      "Metodos de Pago"),
+
     /** Facturacion de los pagos. */
     FACTURACION ("facturacion", "Facturacion"),
 
@@ -65,6 +74,27 @@ public enum ApiResource {
 
     /** Catalogo de categorias de vehiculos. */
     CATEGORIA   ("categoria",  "Categorias"),
+
+    /** Versiones de modelo (alta de vehiculos). */
+    VERSION_MODELO ("version-modelo", "Versiones de Modelo"),
+
+    /** Direcciones postales. */
+    DIRECCION   ("direccion",   "Direcciones"),
+
+    /** Catalogo: estado de cita. */
+    ESTADO_CITA ("estado-cita", "Estados de Cita"),
+
+    /** Catalogo: tipo de servicio. */
+    TIPO_SERVICIO ("tipo-servicio", "Tipos de Servicio"),
+
+    /** Catalogo: estado de servicio. */
+    ESTADO_SERVICIO ("estado-servicio", "Estados de Servicio"),
+
+    /** Empleados (nombre de mecanicos). */
+    EMPLEADO    ("empleado",    "Empleados"),
+
+    /** Proveedores de repuestos. */
+    PROVEEDOR   ("proveedor",   "Proveedores"),
 
     /** Cuentas de acceso al sistema. */
     AUTENTICACION ("autenticacion", "Autenticacion"),
