@@ -64,7 +64,13 @@ public enum ApiResource {
     MODELO      ("modelo",     "Modelos"),
 
     /** Catalogo de categorias de vehiculos. */
-    CATEGORIA   ("categoria",  "Categorias");
+    CATEGORIA   ("categoria",  "Categorias"),
+
+    /** Cuentas de acceso al sistema. */
+    AUTENTICACION ("autenticacion", "Autenticacion"),
+
+    /** Roles de usuario (admin, cliente, mecanico, ...). */
+    ROL           ("rol",           "Roles");
 
     /** Clave corta del recurso (ultimo segmento de la URL). */
     private final String key;

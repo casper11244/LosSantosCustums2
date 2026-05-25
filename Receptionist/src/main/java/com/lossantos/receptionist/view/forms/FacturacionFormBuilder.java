@@ -29,8 +29,10 @@ public final class FacturacionFormBuilder {
                         collectData(form), Models.Facturacion.class);
                 Notifier.success("Factura generada.");
                 ApiEventBus.getInstance().notifyChange();
+                return true;
             } catch (RuntimeException ex) {
                 Notifier.error(ex.getMessage());
+                return false;
             }
         });
         dialog.show();

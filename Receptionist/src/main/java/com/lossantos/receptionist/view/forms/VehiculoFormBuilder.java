@@ -29,8 +29,10 @@ public final class VehiculoFormBuilder {
                         ApiResource.VEHICULO, collectData(form), Models.Vehiculo.class);
                 Notifier.success("Vehiculo registrado.");
                 ApiEventBus.getInstance().notifyChange();
+                return true;
             } catch (RuntimeException ex) {
                 Notifier.error(ex.getMessage());
+                return false;
             }
         });
         dialog.show();
@@ -44,8 +46,10 @@ public final class VehiculoFormBuilder {
                         collectData(form), Models.Vehiculo.class);
                 Notifier.success("Vehiculo actualizado.");
                 ApiEventBus.getInstance().notifyChange();
+                return true;
             } catch (RuntimeException ex) {
                 Notifier.error(ex.getMessage());
+                return false;
             }
         });
         dialog.show();

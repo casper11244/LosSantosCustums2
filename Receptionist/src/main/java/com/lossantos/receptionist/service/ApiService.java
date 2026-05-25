@@ -2,6 +2,7 @@ package com.lossantos.receptionist.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lossantos.receptionist.config.ApiConfig;
 import com.lossantos.receptionist.config.ApiResource;
@@ -179,6 +180,36 @@ public final class ApiService {
         }
     }
 
+    public static List<Models.Rol> roles() {
+        if (ApiConfig.USE_MOCK_DATA) {
+            return List.of(
+                    new Models.Rol("admin", "Administrador"),
+                    new Models.Rol("cliente", "Cliente"),
+                    new Models.Rol("mecanico", "Mecanico"),
+                    new Models.Rol("supervisor", "Supervisor"));
+        }
+        try {
+            return getList(ApiResource.ROL).stream()
+                    .map(ApiService::mapRol)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.ROL, ex);
+            return Collections.emptyList();
+        }
+    }
+
+    public static List<Models.Autenticacion> autenticaciones() {
+        if (ApiConfig.USE_MOCK_DATA) return Collections.emptyList();
+        try {
+            return getList(ApiResource.AUTENTICACION).stream()
+                    .map(ApiService::mapAutenticacion)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET", ApiResource.AUTENTICACION, ex);
+            return Collections.emptyList();
+        }
+    }
+
     public static List<Models.HistorialVehiculo> historialVehiculo() {
         if (ApiConfig.USE_MOCK_DATA) return MockDataProvider.historialVehiculo();
         try {
@@ -194,6 +225,79 @@ public final class ApiService {
     // ════════════════════════════════════════════════════════════════
     // ESCRITURA (creacion / actualizacion / eliminacion)
     // ════════════════════════════════════════════════════════════════
+
+    /**
+     * POST /api/autenticacion — alta de cuenta de acceso.
+     *
+     * @return cuerpo JSON de la respuesta (puede incluir idAutenticacion)
+     */
+    public static String crearAutenticacion(Map<String, Object> data) {
+        if (ApiConfig.USE_MOCK_DATA) {
+            logPendiente("POST", ApiResource.AUTENTICACION);
+            return "{\"idAutenticacion\":1}";
+        }
+        try {
+            HttpRequest request = baseRequest(ApiResource.AUTENTICACION.fullUrl())
+                    .POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(data)))
+                    .build();
+            HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+            ensureSuccess(response, "POST", ApiResource.AUTENTICACION.fullUrl());
+            return response.body();
+        } catch (Exception ex) {
+            logError("POST", ApiResource.AUTENTICACION, ex);
+            throw new RuntimeException("No se pudo crear la cuenta de acceso: " + ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Obtiene idAutenticacion tras POST /api/autenticacion: primero del cuerpo;
+     * si no viene, busca en GET /api/autenticacion por email.
+     */
+    public static Integer resolveIdAutenticacion(String createResponseBody, String email) {
+        if (createResponseBody != null && !createResponseBody.isBlank()) {
+            Integer id = parseIntField(createResponseBody, "idAutenticacion");
+            if (id != null && id >= 1) return id;
+            id = parseIntField(createResponseBody, "id");
+            if (id != null && id >= 1) return id;
+        }
+        if (email == null || email.isBlank()) return null;
+        String normalized = email.trim().toLowerCase();
+        for (Models.Autenticacion cuenta : autenticaciones()) {
+            if (cuenta.email() != null
+                    && cuenta.email().trim().toLowerCase().equals(normalized)) {
+                return cuenta.idAutenticacion();
+            }
+        }
+        return null;
+    }
+
+    public static Integer parseIntField(String jsonBody, String fieldName) {
+        if (jsonBody == null || jsonBody.isBlank() || fieldName == null || fieldName.isBlank()) {
+            return null;
+        }
+        try {
+            JsonNode node = MAPPER.readTree(jsonBody);
+            if (node.has(fieldName)) return node.get(fieldName).asInt();
+            String snake = fieldName.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase();
+            if (!snake.equals(fieldName) && node.has(snake)) {
+                return node.get(snake).asInt();
+            }
+        } catch (Exception ex) {
+            System.err.println("ApiService: no se pudo leer " + fieldName + " -> " + ex.getMessage());
+        }
+        return null;
+    }
+
+    /** Valor de idRol para registro-completo (acepta id numerico o clave como {@code cliente}). */
+    public static Object idRolParaRegistro(String idRol) {
+        if (idRol == null || idRol.isBlank()) return null;
+        try {
+            return Integer.parseInt(idRol.trim());
+        } catch (NumberFormatException ex) {
+            if ("cliente".equalsIgnoreCase(idRol.trim())) return 2;
+            return idRol.trim();
+        }
+    }
 
     public static <T> T create(ApiResource resource,
                                Map<String, Object> data,
@@ -314,6 +418,21 @@ public final class ApiService {
     // ════════════════════════════════════════════════════════════════
     // MAPEO FLEXIBLE DE DTO JSON -> MODELOS DE TABLA
     // ════════════════════════════════════════════════════════════════
+
+    private static Models.Rol mapRol(Map<String, Object> m) {
+        String id = firstText(m, "idRol", "id_rol", "id");
+        if (id.isBlank() && m.get("idRol") instanceof Number n) {
+            id = String.valueOf(n.intValue());
+        }
+        return new Models.Rol(id, firstText(m, "nombre"));
+    }
+
+    private static Models.Autenticacion mapAutenticacion(Map<String, Object> m) {
+        return new Models.Autenticacion(
+                firstInt(m, "idAutenticacion", "id_autenticacion", "id"),
+                firstText(m, "email"),
+                firstText(m, "idRol", "id_rol", "rol"));
+    }
 
     private static Models.Marca mapMarca(Map<String, Object> m) {
         return new Models.Marca(

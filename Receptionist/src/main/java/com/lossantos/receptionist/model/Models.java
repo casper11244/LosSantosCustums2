@@ -327,4 +327,19 @@ public final class Models {
             String observaciones
     ) { }
 
+    // ════════════════════════════════════════════════════════════════
+    // ROL / AUTENTICACION
+    // ════════════════════════════════════════════════════════════════
+
+    /** Rol de acceso (GET /api/rol). */
+    public record Rol(String idRol, String nombre) {
+        @Override
+        public String toString() {
+            return nombre != null && !nombre.isBlank() ? nombre : idRol;
+        }
+    }
+
+    /** Cuenta de acceso (GET /api/autenticacion). */
+    public record Autenticacion(int idAutenticacion, String email, String idRol) { }
+
 }

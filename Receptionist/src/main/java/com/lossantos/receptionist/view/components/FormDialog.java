@@ -30,15 +30,18 @@ public class FormDialog {
 
     /**
      * Callback que se ejecuta cuando el usuario confirma el formulario.
+     * Devuelve {@code true} si la operacion termino bien y el dialogo debe cerrarse.
      */
     @FunctionalInterface
     public interface OnSubmit {
-        /** Ejecuta la logica de guardado del formulario. */
-        void submit();
+        /** @return {@code true} si el guardado fue exitoso */
+        boolean submit();
     }
 
     /** Ventana modal del dialogo. */
     private final Stage stage = new Stage();
+
+    private boolean submitted;
 
     /**
      * Construye un dialogo modal con un formulario.
@@ -48,7 +51,16 @@ public class FormDialog {
      * @param onSubmit    accion a ejecutar al pulsar "Guardar"
      */
     public FormDialog(String title, VBox formContent, OnSubmit onSubmit) {
-        build(title, formContent, onSubmit);
+        this(title, formContent, onSubmit, "Guardar");
+    }
+
+    public FormDialog(String title, VBox formContent, OnSubmit onSubmit, String submitLabel) {
+        build(title, formContent, onSubmit, submitLabel);
+    }
+
+    /** @return {@code true} si el usuario confirmo y la operacion fue exitosa */
+    public boolean wasSubmitted() {
+        return submitted;
     }
 
     /**
@@ -58,7 +70,7 @@ public class FormDialog {
      * @param formContent contenido del formulario
      * @param onSubmit    accion de guardado
      */
-    private void build(String title, VBox formContent, OnSubmit onSubmit) {
+    private void build(String title, VBox formContent, OnSubmit onSubmit, String submitLabel) {
         // --- Encabezado ---
         Text titleText = new Text(title);
         titleText.getStyleClass().add("dialog-title");
@@ -89,11 +101,20 @@ public class FormDialog {
                 Icons.logout(), "Cancelar", "btn-ghost");
         cancelBtn.setOnAction(e -> close());
 
-        Button saveBtn = PageFactory.iconButton(
-                Icons.check(), "Guardar", "btn-primary");
+        String label = submitLabel == null || submitLabel.isBlank() ? "Guardar" : submitLabel;
+        Button saveBtn = PageFactory.iconButton(Icons.check(), label, "btn-primary");
         saveBtn.setOnAction(e -> {
-            onSubmit.submit();
-            close();
+            saveBtn.setDisable(true);
+            cancelBtn.setDisable(true);
+            try {
+                if (onSubmit.submit()) {
+                    submitted = true;
+                    close();
+                }
+            } finally {
+                saveBtn.setDisable(false);
+                cancelBtn.setDisable(false);
+            }
         });
 
         HBox actions = new HBox(12, PageFactory.spacer(), cancelBtn, saveBtn);

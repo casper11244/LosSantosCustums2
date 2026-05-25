@@ -29,8 +29,10 @@ public final class CitaFormBuilder {
                         ApiResource.CITA, collectData(form), Models.Cita.class);
                 Notifier.success("Cita agendada.");
                 ApiEventBus.getInstance().notifyChange();
+                return true;
             } catch (RuntimeException ex) {
                 Notifier.error(ex.getMessage());
+                return false;
             }
         });
         dialog.show();
@@ -44,8 +46,10 @@ public final class CitaFormBuilder {
                         collectData(form), Models.Cita.class);
                 Notifier.success("Cita actualizada.");
                 ApiEventBus.getInstance().notifyChange();
+                return true;
             } catch (RuntimeException ex) {
                 Notifier.error(ex.getMessage());
+                return false;
             }
         });
         dialog.show();

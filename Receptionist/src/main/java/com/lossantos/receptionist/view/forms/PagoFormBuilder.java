@@ -30,8 +30,10 @@ public final class PagoFormBuilder {
                         collectData(form), Models.Pago.class);
                 Notifier.success("Pago registrado.");
                 ApiEventBus.getInstance().notifyChange();
+                return true;
             } catch (RuntimeException ex) {
                 Notifier.error(ex.getMessage());
+                return false;
             }
         });
         dialog.show();
@@ -45,8 +47,10 @@ public final class PagoFormBuilder {
                         collectData(form), Models.Pago.class);
                 Notifier.success("Pago actualizado.");
                 ApiEventBus.getInstance().notifyChange();
+                return true;
             } catch (RuntimeException ex) {
                 Notifier.error(ex.getMessage());
+                return false;
             }
         });
         dialog.show();
