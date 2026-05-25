@@ -5,6 +5,7 @@ import com.lossantos.workshopmanager.service.RelationService;
 import com.lossantos.workshopmanager.service.RelationService.Relacion360;
 import com.lossantos.workshopmanager.util.Icons;
 import com.lossantos.workshopmanager.util.ThemeManager;
+import com.lossantos.workshopmanager.util.WindowSizing;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -62,10 +63,7 @@ public final class RelationDetailDialog {
         Stage stage = new Stage();
         stage.initModality(Modality.APPLICATION_MODAL);
         stage.setTitle("Detalle 360 - " + rel.titulo());
-        stage.setWidth(900);
-        stage.setHeight(720);
-        stage.setMinWidth(640);
-        stage.setMinHeight(480);
+        WindowSizing.applyDetailDialog(stage);
 
         // ---- Encabezado ----
         VBox header = buildHeader(rel);
@@ -568,7 +566,7 @@ public final class RelationDetailDialog {
         TableView<T> table = PageFactory.tableOf(data);
         table.getStyleClass().add("data-table");
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        int filas = Math.min(Math.max(data.size(), 1), 6);
+        int filas = Math.min(Math.max(data.size(), 1), 8);
         table.setPrefHeight(42 + filas * 42 + 6);
         table.setMinHeight(42 + 42 + 6);
         return table;

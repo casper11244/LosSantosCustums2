@@ -1,8 +1,10 @@
 package com.lossantos.workshopmanager.util;
 
 import javafx.geometry.Rectangle2D;
+import javafx.stage.Modality;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 /**
  * Dimensionado de ventana adaptable para Los Santos Customs.
@@ -47,6 +49,18 @@ public final class WindowSizing {
      * pantalla obliga a reducir. 0.92 = deja un 8% de margen total.
      */
     public static final double SCREEN_USAGE_RATIO = 0.92;
+
+    /** Panel "Detalle 360": ancho inicial (% de la ventana principal). */
+    public static final double DETAIL_DIALOG_WIDTH_RATIO = 0.90;
+
+    /** Panel "Detalle 360": alto inicial (% de la ventana principal). */
+    public static final double DETAIL_DIALOG_HEIGHT_RATIO = 0.98;
+
+    /** Ancho minimo del panel de detalle (% de la ventana principal). */
+    public static final double DETAIL_DIALOG_MIN_WIDTH_RATIO = 0.75;
+
+    /** Alto minimo del panel de detalle (% de la ventana principal). */
+    public static final double DETAIL_DIALOG_MIN_HEIGHT_RATIO = 0.82;
 
     private WindowSizing() {
     }
@@ -134,5 +148,79 @@ public final class WindowSizing {
         double h = stage.getHeight() > 0 ? stage.getHeight() : initialHeight();
         stage.setX(vb.getMinX() + (vb.getWidth() - w) / 2.0);
         stage.setY(vb.getMinY() + (vb.getHeight() - h) / 2.0);
+    }
+
+    /**
+     * Busca el Stage principal de la aplicacion (ventana sin owner y sin modalidad).
+     *
+     * @return ventana principal visible, o {@code null} si aun no hay ninguna
+     */
+    public static Stage findApplicationStage() {
+        for (Window w : Window.getWindows()) {
+            if (w instanceof Stage s
+                    && s.isShowing()
+                    && s.getScene() != null
+                    && s.getOwner() == null
+                    && s.getModality() == Modality.NONE) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Configura el panel modal de detalle 360 (tamano y centrado sobre la app).
+     * Los valores se controlan solo con porcentajes:
+     * {@link #DETAIL_DIALOG_WIDTH_RATIO}, {@link #DETAIL_DIALOG_HEIGHT_RATIO},
+     * {@link #DETAIL_DIALOG_MIN_WIDTH_RATIO} y {@link #DETAIL_DIALOG_MIN_HEIGHT_RATIO}.
+     *
+     * @param dialog escenario del detalle (no nulo)
+     */
+    public static void applyDetailDialog(Stage dialog) {
+        Stage owner = findApplicationStage();
+        double refW = owner != null && owner.getWidth() > 0
+                ? owner.getWidth() : initialWidth();
+        double refH = owner != null && owner.getHeight() > 0
+                ? owner.getHeight() : initialHeight();
+
+        double w = refW * DETAIL_DIALOG_WIDTH_RATIO;
+        double h = refH * DETAIL_DIALOG_HEIGHT_RATIO;
+        double minW = refW * DETAIL_DIALOG_MIN_WIDTH_RATIO;
+        double minH = refH * DETAIL_DIALOG_MIN_HEIGHT_RATIO;
+
+        // No superar el area util de la pantalla (mismo criterio que la ventana principal).
+        double maxW = visualBounds().getWidth() * SCREEN_USAGE_RATIO;
+        double maxH = visualBounds().getHeight() * SCREEN_USAGE_RATIO;
+        w = Math.min(w, maxW);
+        h = Math.min(h, maxH);
+        minW = Math.min(minW, w);
+        minH = Math.min(minH, h);
+
+        dialog.setWidth(w);
+        dialog.setHeight(h);
+        dialog.setMinWidth(minW);
+        dialog.setMinHeight(minH);
+
+        if (owner != null) {
+            dialog.initOwner(owner);
+            centerOnOwner(dialog, owner);
+            dialog.setOnShown(e -> centerOnOwner(dialog, owner));
+        } else {
+            centerOnScreen(dialog);
+            dialog.setOnShown(e -> centerOnScreen(dialog));
+        }
+    }
+
+    /**
+     * Centra un Stage hijo dentro de los limites de su ventana owner.
+     *
+     * @param dialog ventana modal
+     * @param owner  ventana principal
+     */
+    public static void centerOnOwner(Stage dialog, Stage owner) {
+        double w = dialog.getWidth() > 0 ? dialog.getWidth() : dialog.getMinWidth();
+        double h = dialog.getHeight() > 0 ? dialog.getHeight() : dialog.getMinHeight();
+        dialog.setX(owner.getX() + (owner.getWidth() - w) / 2.0);
+        dialog.setY(owner.getY() + (owner.getHeight() - h) / 2.0);
     }
 }
