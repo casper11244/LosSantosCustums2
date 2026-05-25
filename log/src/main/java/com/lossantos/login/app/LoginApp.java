@@ -8,6 +8,7 @@ import com.lossantos.login.service.UserRole;
 import com.lossantos.login.session.LoginSessionSnapshot;
 import com.lossantos.login.session.SessionFileStore;
 import com.lossantos.login.util.Animations;
+import com.lossantos.login.util.WindowSizing;
 import com.lossantos.login.view.ClientePortalView;
 import com.lossantos.login.view.LaunchingView;
 import com.lossantos.login.view.LoginView;
@@ -42,15 +43,18 @@ public class LoginApp extends Application {
     @Override
     public void start(Stage stage) {
         sceneRoot = new StackPane();
-        scene = new Scene(sceneRoot, 1320, 820);
+        // Tamano de la escena adaptable: parte del diseno 1320x820 y se
+        // reduce solo si la pantalla es mas pequena (ver WindowSizing).
+        scene = new Scene(sceneRoot,
+                WindowSizing.initialWidth(), WindowSizing.initialHeight());
 
         cargarHojaDeEstilos();
         showLogin();
 
         stage.setTitle(APP_TITLE);
         stage.setScene(scene);
-        stage.setMinWidth(1024);
-        stage.setMinHeight(680);
+        // Aplica tamano inicial, minimos seguros y centrado segun la pantalla.
+        WindowSizing.apply(stage);
         stage.show();
     }
 

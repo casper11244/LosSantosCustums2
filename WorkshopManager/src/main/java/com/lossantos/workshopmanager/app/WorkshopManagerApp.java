@@ -2,6 +2,7 @@ package com.lossantos.workshopmanager.app;
 
 import com.lossantos.workshopmanager.session.LoginSessionBootstrap;
 import com.lossantos.workshopmanager.util.ThemeManager;
+import com.lossantos.workshopmanager.util.WindowSizing;
 import com.lossantos.workshopmanager.view.MainView;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -27,7 +28,8 @@ public class WorkshopManagerApp extends Application {
         LoginSessionBootstrap.applyIfPresent();
         MainView mainView = new MainView();
 
-        Scene scene = new Scene(mainView.getRoot(), 1320, 820);
+        Scene scene = new Scene(mainView.getRoot(),
+                WindowSizing.initialWidth(), WindowSizing.initialHeight());
 
         // El gestor de temas aplica base.css + el tema guardado
         ThemeManager.getInstance().register(scene);
@@ -38,8 +40,8 @@ public class WorkshopManagerApp extends Application {
 
         stage.setTitle(APP_TITLE);
         stage.setScene(scene);
-        stage.setMinWidth(1080);
-        stage.setMinHeight(680);
+        // Tamano inicial, minimos seguros y centrado segun la pantalla.
+        WindowSizing.apply(stage);
 
         // Icono de la ventana
         try {

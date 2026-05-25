@@ -1,6 +1,7 @@
 package com.lossantos.receptionist.app;
 
 import com.lossantos.receptionist.util.ThemeManager;
+import com.lossantos.receptionist.util.WindowSizing;
 import com.lossantos.receptionist.view.ReceptionistMainView;
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -22,11 +23,11 @@ import javafx.stage.Stage;
  */
 public class ReceptionistApp extends Application {
 
-    /** Ancho inicial de la ventana, en pixeles. */
-    private static final double WINDOW_WIDTH = 1320;
+    /** Ancho de diseno de la ventana, en pixeles (referencia). */
+    private static final double WINDOW_WIDTH = WindowSizing.DESIGN_WIDTH;
 
-    /** Alto inicial de la ventana, en pixeles. */
-    private static final double WINDOW_HEIGHT = 820;
+    /** Alto de diseno de la ventana, en pixeles (referencia). */
+    private static final double WINDOW_HEIGHT = WindowSizing.DESIGN_HEIGHT;
 
     /**
      * Inicializa y muestra la ventana principal de la aplicacion.
@@ -38,7 +39,7 @@ public class ReceptionistApp extends Application {
         ReceptionistMainView mainView = new ReceptionistMainView();
 
         Scene scene = new Scene(mainView.getRoot(),
-                WINDOW_WIDTH, WINDOW_HEIGHT);
+                WindowSizing.initialWidth(), WindowSizing.initialHeight());
 
         // Aplica el tema (nocturno por defecto) a la escena
         ThemeManager.getInstance().register(scene);
@@ -54,8 +55,8 @@ public class ReceptionistApp extends Application {
 
         stage.setTitle("ReceptionistApp - Los Santos Customs");
         stage.setScene(scene);
-        stage.setMinWidth(1080);
-        stage.setMinHeight(680);
+        // Tamano inicial, minimos seguros y centrado segun la pantalla.
+        WindowSizing.apply(stage);
         stage.show();
     }
 

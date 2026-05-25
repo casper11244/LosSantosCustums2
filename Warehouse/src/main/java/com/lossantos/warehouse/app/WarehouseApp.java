@@ -2,6 +2,7 @@ package com.lossantos.warehouse.app;
 
 import com.lossantos.warehouse.session.LoginSessionBootstrap;
 import com.lossantos.warehouse.util.ThemeManager;
+import com.lossantos.warehouse.util.WindowSizing;
 import com.lossantos.warehouse.view.WarehouseMainView;
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -23,11 +24,11 @@ import javafx.stage.Stage;
  */
 public class WarehouseApp extends Application {
 
-    /** Ancho inicial de la ventana, en pixeles. */
-    private static final double WINDOW_WIDTH = 1320;
+    /** Ancho de diseno de la ventana, en pixeles (referencia). */
+    private static final double WINDOW_WIDTH = WindowSizing.DESIGN_WIDTH;
 
-    /** Alto inicial de la ventana, en pixeles. */
-    private static final double WINDOW_HEIGHT = 820;
+    /** Alto de diseno de la ventana, en pixeles (referencia). */
+    private static final double WINDOW_HEIGHT = WindowSizing.DESIGN_HEIGHT;
 
     /**
      * Inicializa y muestra la ventana principal de la aplicacion.
@@ -40,7 +41,7 @@ public class WarehouseApp extends Application {
         WarehouseMainView mainView = new WarehouseMainView();
 
         Scene scene = new Scene(mainView.getRoot(),
-                WINDOW_WIDTH, WINDOW_HEIGHT);
+                WindowSizing.initialWidth(), WindowSizing.initialHeight());
 
         // Aplica el tema (nocturno por defecto) a la escena
         ThemeManager.getInstance().register(scene);
@@ -55,8 +56,8 @@ public class WarehouseApp extends Application {
 
         stage.setTitle("WarehouseApp - Los Santos Customs");
         stage.setScene(scene);
-        stage.setMinWidth(1080);
-        stage.setMinHeight(680);
+        // Tamano inicial, minimos seguros y centrado segun la pantalla.
+        WindowSizing.apply(stage);
         stage.show();
     }
 
