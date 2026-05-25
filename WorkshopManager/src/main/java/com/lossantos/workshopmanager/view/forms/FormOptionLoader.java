@@ -3,6 +3,7 @@ package com.lossantos.workshopmanager.view.forms;
 import com.lossantos.workshopmanager.config.ApiResource;
 import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.ApiService;
+import com.lossantos.workshopmanager.service.CatalogLabels;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -170,9 +171,9 @@ public final class FormOptionLoader {
     }
 
     static String labelServicio(Models.Servicio s) {
-        String tipo = s.tipoServicio();
-        String mecanico = s.mecanico();
-        String estado = s.estadoServicio();
+        String tipo = CatalogLabels.tipoServicio(s.idTipoServicio());
+        String mecanico = s.nombreMecanico();
+        String estado = CatalogLabels.estadoServicio(s.idEstadoServicio());
         String base = joinNonBlank(" · ", tipo, mecanico, estado);
         if (!base.isBlank()) {
             return base + " (#" + s.idServicio() + ")";

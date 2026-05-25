@@ -70,22 +70,40 @@ public final class Models {
 
     // ===================================================================
     //  SERVICIO  -> /api/servicio
+    //  GET devuelve mecanico anidado; POST/PATCH usan idMecanico plano.
     // ===================================================================
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record ServicioMecanicoRef(
+            @JsonAlias({"id_mecanico", "idMecanico"}) int idMecanico,
+            @JsonAlias({"nombre_completo", "nombreCompleto"}) String nombreCompleto) { }
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Servicio(
             @JsonAlias({"id_servicio", "idServicio", "id"}) int idServicio,
             @JsonAlias({"id_cita", "idCita"}) int idCita,
-            @JsonAlias({"tipo_servicio", "tipoServicio"}) String tipoServicio,
             @JsonAlias({"id_tipo_servicio", "idTipoServicio"}) Integer idTipoServicio,
-            String mecanico,
-            @JsonAlias({"id_mecanico", "idMecanico"}) Integer idMecanico,
-            @JsonAlias({"estado_servicio", "estadoServicio"}) String estadoServicio,
+            ServicioMecanicoRef mecanico,
             @JsonAlias({"id_estado_servicio", "idEstadoServicio"}) Integer idEstadoServicio,
             @JsonAlias({"precio_aplicado", "precioAplicado"}) double precioAplicado,
             @JsonAlias({"fecha_registro", "fechaRegistro"}) String fechaRegistro,
             @JsonAlias({"fecha_entrega", "fechaEntrega"}) String fechaEntrega,
             String observaciones,
-            @JsonAlias({"id_taller", "idTaller"}) Integer idTaller) { }
+            @JsonAlias({"id_taller", "idTaller"}) Integer idTaller) {
+
+        /** Id del mecanico (desde el objeto anidado del GET). */
+        public Integer idMecanico() {
+            return mecanico == null ? null : mecanico.idMecanico();
+        }
+
+        /** Nombre legible del mecanico (desde el objeto anidado del GET). */
+        public String nombreMecanico() {
+            if (mecanico == null || mecanico.nombreCompleto() == null) {
+                return null;
+            }
+            String nombre = mecanico.nombreCompleto().trim();
+            return nombre.isEmpty() ? null : nombre;
+        }
+    }
 
     // ===================================================================
     //  REPUESTO  -> /api/repuesto

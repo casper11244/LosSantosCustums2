@@ -3,6 +3,7 @@ package com.lossantos.workshopmanager.view;
 import com.lossantos.workshopmanager.config.ApiResource;
 import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.ApiService;
+import com.lossantos.workshopmanager.service.CatalogLabels;
 import com.lossantos.workshopmanager.service.RelationService;
 import com.lossantos.workshopmanager.service.RelationService.Relacion360;
 import com.lossantos.workshopmanager.view.components.PageFactory;
@@ -137,9 +138,9 @@ public final class ViewRegistry {
         TableView<Models.Servicio> tv = PageFactory.tableOf(ApiService.servicios());
         tv.getColumns().setAll(
                 PageFactory.col("ID", s -> String.valueOf(s.idServicio())),
-                PageFactory.col("Tipo", Models.Servicio::tipoServicio),
-                PageFactory.col("Mecanico", Models.Servicio::mecanico),
-                PageFactory.col("Estado", Models.Servicio::estadoServicio),
+                PageFactory.col("Tipo", s -> CatalogLabels.tipoServicio(s.idTipoServicio())),
+                PageFactory.col("Mecanico", Models.Servicio::nombreMecanico),
+                PageFactory.col("Estado", s -> CatalogLabels.estadoServicio(s.idEstadoServicio())),
                 PageFactory.col("Precio", s -> String.format("$%,.2f", s.precioAplicado())),
                 PageFactory.col("Registro", Models.Servicio::fechaRegistro),
                 PageFactory.col("Entrega", s -> s.fechaEntrega() == null ? "-" : s.fechaEntrega())

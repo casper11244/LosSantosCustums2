@@ -1,6 +1,7 @@
 package com.lossantos.workshopmanager.view.components;
 
 import com.lossantos.workshopmanager.model.Models;
+import com.lossantos.workshopmanager.service.CatalogLabels;
 import com.lossantos.workshopmanager.service.RelationService;
 import com.lossantos.workshopmanager.service.RelationService.Relacion360;
 import com.lossantos.workshopmanager.util.Icons;
@@ -390,9 +391,9 @@ public final class RelationDetailDialog {
         t.getColumns().setAll(
                 col("ID", s -> String.valueOf(s.idServicio())),
                 col("Cita", s -> "#" + s.idCita()),
-                col("Tipo", Models.Servicio::tipoServicio),
-                col("Mecanico", Models.Servicio::mecanico),
-                col("Estado", Models.Servicio::estadoServicio),
+                col("Tipo", s -> CatalogLabels.tipoServicio(s.idTipoServicio())),
+                col("Mecanico", Models.Servicio::nombreMecanico),
+                col("Estado", s -> CatalogLabels.estadoServicio(s.idEstadoServicio())),
                 col("Precio", s -> "$ " + money(s.precioAplicado())),
                 col("Registro", Models.Servicio::fechaRegistro),
                 col("Entrega", s -> s.fechaEntrega() == null

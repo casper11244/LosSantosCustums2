@@ -505,8 +505,8 @@ public final class RelationService {
         Builder b = new Builder();
         b.origen = Origen.SERVICIO;
         b.titulo = "Servicio #" + servicio.idServicio();
-        b.subtitulo = textoOguion(servicio.tipoServicio())
-                + "  ·  Estado " + textoOguion(servicio.estadoServicio())
+        b.subtitulo = textoOguion(CatalogLabels.tipoServicio(servicio.idTipoServicio()))
+                + "  ·  Estado " + textoOguion(CatalogLabels.estadoServicio(servicio.idEstadoServicio()))
                 + "  ·  $ " + money(servicio.precioAplicado());
 
         Models.Cita cita = buscarCita(servicio.idCita());

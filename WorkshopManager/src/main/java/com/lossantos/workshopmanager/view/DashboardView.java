@@ -1,6 +1,7 @@
 package com.lossantos.workshopmanager.view;
 
 import com.lossantos.workshopmanager.service.ApiService;
+import com.lossantos.workshopmanager.service.CatalogLabels;
 import com.lossantos.workshopmanager.util.Animations;
 import com.lossantos.workshopmanager.util.Icons;
 import com.lossantos.workshopmanager.view.components.StatCard;
@@ -66,8 +67,9 @@ public class DashboardView {
         for (var s : ApiService.servicios()) {
             activity.getChildren().add(activityRow(
                     Icons.wrench(),
-                    s.tipoServicio() + " - " + s.mecanico(),
-                    "Estado: " + s.estadoServicio()));
+                    CatalogLabels.tipoServicio(s.idTipoServicio())
+                            + " - " + s.nombreMecanico(),
+                    "Estado: " + CatalogLabels.estadoServicio(s.idEstadoServicio())));
         }
         HBox.setHgrow(activity, Priority.ALWAYS);
 
