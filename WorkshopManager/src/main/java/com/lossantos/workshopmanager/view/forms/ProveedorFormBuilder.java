@@ -5,6 +5,8 @@ import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.view.components.FormDialog;
 
+import java.util.List;
+
 /**
  * Formularios CRUD para Proveedor -> /api/proveedor
  *
@@ -15,7 +17,10 @@ public final class ProveedorFormBuilder {
     private ProveedorFormBuilder() { }
 
     public static void showNewProveedorDialog() {
-        FormBuilder fb = form(null);
+        FormBuilder fb = buildForm(null);
+        if (fb == null) {
+            return;
+        }
         new FormDialog("Registrar nuevo proveedor", fb.getNode(),
                 () -> FormHelper.submit(fb,
                         () -> ApiService.create(ApiResource.PROVEEDOR, fb.collect()),
@@ -24,7 +29,10 @@ public final class ProveedorFormBuilder {
     }
 
     public static void showEditProveedorDialog(Models.Proveedor p) {
-        FormBuilder fb = form(p);
+        FormBuilder fb = buildForm(p);
+        if (fb == null) {
+            return;
+        }
         new FormDialog("Editar proveedor: " + p.nombre(), fb.getNode(),
                 () -> FormHelper.submit(fb,
                         () -> ApiService.update(ApiResource.PROVEEDOR, p.idProveedor(), fb.collect()),
@@ -37,7 +45,11 @@ public final class ProveedorFormBuilder {
                 () -> ApiService.delete(ApiResource.PROVEEDOR, p.idProveedor()));
     }
 
-    private static FormBuilder form(Models.Proveedor p) {
+    private static FormBuilder buildForm(Models.Proveedor p) {
+        List<FormBuilder.FormOption> talleres = FormOptionLoader.talleres();
+        if (talleres.isEmpty()) {
+            return null;
+        }
         FormBuilder fb = new FormBuilder();
         fb.text("nombreEmpresa", "Nombre de la empresa",
                 p == null ? null : p.nombre(), "Ej: Refacciones Automotrices S.A.").required();
@@ -47,8 +59,9 @@ public final class ProveedorFormBuilder {
                 p == null ? null : p.telefono(), "Ej: 5555667788").required();
         fb.text("email", "Email",
                 p == null ? null : p.correo(), "Ej: ventas@proveedor.com").required();
-        fb.integer("idTaller", "ID Taller",
-                p == null ? 1 : FormBuilder.coalesce(p.idTaller(), 1), "Ej: 1").required();
+        fb.choiceOptions("idTaller", "Taller", talleres,
+                FormOptionLoader.selectedId(p == null ? 1 : FormBuilder.coalesce(p.idTaller(), 1)))
+                .required();
         return fb;
     }
 }

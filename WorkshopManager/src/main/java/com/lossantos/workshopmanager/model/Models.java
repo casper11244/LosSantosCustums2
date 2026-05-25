@@ -206,6 +206,47 @@ public final class Models {
     }
 
     // ===================================================================
+    //  DIRECCION  -> /api/direccion
+    // ===================================================================
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Direccion(
+            @JsonAlias({"id_direccion", "idDireccion", "id"}) int idDireccion,
+            String calle,
+            @JsonAlias({"numero_ext", "numeroExt"}) String numeroExt,
+            @JsonAlias({"numero_int", "numeroInt"}) String numeroInt,
+            String colonia,
+            String municipio,
+            String estado,
+            String cp) {
+
+        public String etiqueta() {
+            StringBuilder sb = new StringBuilder();
+            appendPart(sb, calle);
+            appendPart(sb, numeroExt);
+            appendPart(sb, colonia);
+            appendPart(sb, municipio);
+            appendPart(sb, estado);
+            if (cp != null && !cp.isBlank()) {
+                if (!sb.isEmpty()) {
+                    sb.append(", ");
+                }
+                sb.append("CP ").append(cp.trim());
+            }
+            return sb.isEmpty() ? "Direccion #" + idDireccion : sb.toString();
+        }
+
+        private static void appendPart(StringBuilder sb, String part) {
+            if (part == null || part.isBlank()) {
+                return;
+            }
+            if (!sb.isEmpty()) {
+                sb.append(", ");
+            }
+            sb.append(part.trim());
+        }
+    }
+
+    // ===================================================================
     //  TALLER  -> /api/taller
     // ===================================================================
     @JsonIgnoreProperties(ignoreUnknown = true)

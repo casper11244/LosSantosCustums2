@@ -5,6 +5,8 @@ import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.view.components.FormDialog;
 
+import java.util.List;
+
 /**
  * Formularios CRUD para Cita -> /api/cita
  *
@@ -16,7 +18,10 @@ public final class CitaFormBuilder {
     private CitaFormBuilder() { }
 
     public static void showNewCitaDialog() {
-        FormBuilder fb = form(null);
+        FormBuilder fb = buildForm(null);
+        if (fb == null) {
+            return;
+        }
         new FormDialog("Agendar nueva cita", fb.getNode(),
                 () -> FormHelper.submit(fb,
                         () -> ApiService.create(ApiResource.CITA, fb.collect()),
@@ -25,7 +30,10 @@ public final class CitaFormBuilder {
     }
 
     public static void showEditCitaDialog(Models.Cita c) {
-        FormBuilder fb = form(c);
+        FormBuilder fb = buildForm(c);
+        if (fb == null) {
+            return;
+        }
         new FormDialog("Editar cita #" + c.idCita(), fb.getNode(),
                 () -> FormHelper.submit(fb,
                         () -> ApiService.update(ApiResource.CITA, c.idCita(), fb.collect()),
@@ -38,16 +46,23 @@ public final class CitaFormBuilder {
                 () -> ApiService.delete(ApiResource.CITA, c.idCita()));
     }
 
-    private static FormBuilder form(Models.Cita c) {
+    private static FormBuilder buildForm(Models.Cita c) {
+        List<FormBuilder.FormOption> vehiculos = FormOptionLoader.vehiculos();
+        List<FormBuilder.FormOption> estados = FormOptionLoader.estadosCita();
+        List<FormBuilder.FormOption> talleres = FormOptionLoader.talleres();
+        if (vehiculos.isEmpty() || estados.isEmpty() || talleres.isEmpty()) {
+            return null;
+        }
         FormBuilder fb = new FormBuilder();
-        fb.integer("idVehiculo", "ID Vehiculo",
-                c == null ? null : c.idVehiculo(), "Ej: 1").required();
+        fb.choiceOptions("idVehiculo", "Vehiculo", vehiculos,
+                FormOptionLoader.selectedId(c == null ? null : c.idVehiculo())).required();
         fb.dateTime("fechaHora", "Fecha y hora",
                 c == null ? null : c.fechaHora()).required();
-        fb.integer("idEstadoCita", "ID Estado de cita",
-                c == null ? 1 : FormBuilder.coalesce(c.idEstadoCita(), 1), "Ej: 1").required();
-        fb.integer("idTaller", "ID Taller",
-                c == null ? 1 : c.idTaller(), "Ej: 1").required();
+        fb.choiceOptions("idEstadoCita", "Estado de cita", estados,
+                FormOptionLoader.selectedId(c == null ? 1 : FormBuilder.coalesce(c.idEstadoCita(), 1)))
+                .required();
+        fb.choiceOptions("idTaller", "Taller", talleres,
+                FormOptionLoader.selectedId(c == null ? 1 : c.idTaller())).required();
         fb.multiline("motivoCancelacion", "Motivo de cancelacion (opcional)",
                 c == null ? null : c.motivoCancelacion(), "Solo si la cita fue cancelada");
         return fb;

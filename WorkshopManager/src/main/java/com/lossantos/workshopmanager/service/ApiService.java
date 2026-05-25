@@ -253,6 +253,14 @@ public final class ApiService {
         return fetchList(ApiResource.TALLER, new TypeReference<>() {});
     }
 
+    public static List<Models.Direccion> direcciones() {
+        return fetchList(ApiResource.DIRECCION, new TypeReference<>() {});
+    }
+
+    public static List<Models.Autenticacion> autenticaciones() {
+        return fetchList(ApiResource.AUTENTICACION, new TypeReference<>() {});
+    }
+
     // ---- Catalogos ----
     public static List<Models.CatalogoItem> catalogo(ApiResource resource) {
         return fetchList(resource, new TypeReference<>() {});

@@ -74,6 +74,9 @@ public final class ClienteFormBuilder {
     // =====================================================================
     public static void showEditClienteDialog(Models.Cliente c) {
         FormBuilder fb = editForm(c);
+        if (fb == null) {
+            return;
+        }
         new FormDialog("Editar cliente: " + c.nombreCompleto(), fb.getNode(),
                 () -> FormHelper.submit(fb,
                         () -> ApiService.update(ApiResource.CLIENTES, c.idCliente(), fb.collect()),
@@ -83,6 +86,10 @@ public final class ClienteFormBuilder {
 
     /** Formulario de edicion: datos personales y referencia de direccion. */
     private static FormBuilder editForm(Models.Cliente c) {
+        var direcciones = FormOptionLoader.direcciones();
+        if (direcciones.isEmpty()) {
+            return null;
+        }
         FormBuilder fb = new FormBuilder();
         fb.text("nombre", "Nombre", c.nombre(), "Ej: Juan").required();
         fb.text("apellidoP", "Apellido paterno", c.apellidoP(), "Ej: Perez").required();
@@ -90,7 +97,8 @@ public final class ClienteFormBuilder {
         fb.text("rfc", "RFC", c.rfc(), "Ej: PEGJ900101ABC").required();
         fb.text("telefono", "Telefono", c.telefono(), "Ej: 5512345678").required();
         fb.text("correo", "Correo", c.correo(), "Ej: cliente@email.com").required();
-        fb.integer("idDireccion", "ID Direccion", c.idDireccion(), "Ej: 1");
+        fb.choiceOptions("idDireccion", "Direccion", direcciones,
+                FormOptionLoader.selectedId(c.idDireccion()));
         return fb;
     }
 

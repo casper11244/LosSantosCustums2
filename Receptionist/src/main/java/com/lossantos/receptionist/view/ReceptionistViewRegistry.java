@@ -2,8 +2,11 @@ package com.lossantos.receptionist.view;
 
 import com.lossantos.receptionist.model.Models;
 import com.lossantos.receptionist.service.ApiService;
+import com.lossantos.receptionist.service.RelationService;
+import com.lossantos.receptionist.service.RelationService.Relacion360;
 import com.lossantos.receptionist.util.Icons;
 import com.lossantos.receptionist.view.components.PageFactory;
+import com.lossantos.receptionist.view.components.RelationDetailDialog;
 import com.lossantos.receptionist.view.forms.CitaFormBuilder;
 import com.lossantos.receptionist.view.forms.ClienteFormBuilder;
 import com.lossantos.receptionist.view.forms.FacturacionFormBuilder;
@@ -23,6 +26,7 @@ import javafx.scene.layout.Region;
 
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
@@ -99,6 +103,7 @@ public final class ReceptionistViewRegistry {
                 PageFactory.col("Telefono", Models.Cliente::telefono),
                 PageFactory.col("Correo", Models.Cliente::correo),
                 PageFactory.col("Direccion", Models.Cliente::direccion),
+                verColumn(RelationService::detalleCliente),
                 accionColumn("Editar",
                         ClienteFormBuilder::showEditDialog),
                 borrarColumn("Borrar", ApiResource.CLIENTE, Models.Cliente::idCliente));
@@ -134,6 +139,7 @@ public final class ReceptionistViewRegistry {
                 PageFactory.col("Color", Models.Vehiculo::color),
                 PageFactory.col("Kilometraje",
                         v -> String.format("%,d km", v.kilometraje())),
+                verColumn(RelationService::detalleVehiculo),
                 accionColumn("Editar",
                         VehiculoFormBuilder::showEditDialog),
                 borrarColumn("Borrar", ApiResource.VEHICULO, Models.Vehiculo::idVehiculo));
@@ -169,6 +175,7 @@ public final class ReceptionistViewRegistry {
                 PageFactory.col("Motivo cancelacion",
                         c -> c.motivoCancelacion() == null
                                 ? "-" : c.motivoCancelacion()),
+                verColumn(RelationService::detalleCita),
                 accionColumn("Editar",
                         CitaFormBuilder::showEditDialog),
                 borrarColumn("Borrar", ApiResource.CITA, Models.Cita::idCita));
@@ -206,7 +213,8 @@ public final class ReceptionistViewRegistry {
                 PageFactory.col("Total",
                         s -> formatMoney(s.total())),
                 PageFactory.col("Fecha",
-                        Models.Servicio::fechaRegistro));
+                        Models.Servicio::fechaRegistro),
+                verColumn(RelationService::detalleServicio));
 
         return PageFactory.tablePage(
                 "Servicios",
@@ -237,6 +245,7 @@ public final class ReceptionistViewRegistry {
                 PageFactory.col("Monto",
                         p -> formatMoney(p.monto())),
                 PageFactory.col("Referencia", Models.Pago::referencia),
+                verColumn(RelationService::detallePago),
                 accionColumn("Editar",
                         PagoFormBuilder::showEditDialog));
 
@@ -272,7 +281,8 @@ public final class ReceptionistViewRegistry {
                         f -> formatMoney(f.monto())),
                 PageFactory.col("Fecha", Models.Facturacion::fecha),
                 PageFactory.col("Taller emisor",
-                        Models.Facturacion::taller));
+                        Models.Facturacion::taller),
+                verColumn(RelationService::detalleFactura));
 
         return PageFactory.tablePageWithAction(
                 "Facturacion",
@@ -411,6 +421,64 @@ public final class ReceptionistViewRegistry {
     // ════════════════════════════════════════════════════════════════
     // UTILIDADES INTERNAS
     // ════════════════════════════════════════════════════════════════
+
+    /**
+     * Crea una columna con un boton <b>"Ver detalle"</b> por fila.
+     *
+     * <p>Al pulsarse, el {@code resolver} cruza la entidad de esa fila con el
+     * resto de recursos de la API ({@link RelationService}) y el resultado se
+     * muestra en un {@link RelationDetailDialog}: todo lo vinculado a esa
+     * entidad (cliente, vehiculos, citas, servicios, pagos, facturas...).</p>
+     *
+     * @param resolver funcion que resuelve las relaciones de la fila
+     * @param <T>      tipo de objeto de cada fila
+     * @return columna con botones "Ver detalle"
+     */
+    private static <T> TableColumn<T, Void> verColumn(
+            Function<T, Relacion360> resolver) {
+        TableColumn<T, Void> column = new TableColumn<>("Detalle");
+        column.setReorderable(false);
+        column.setSortable(false);
+        column.setCellFactory(col -> new TableCell<>() {
+            private final Button button = buildDetailButton();
+
+            {
+                button.setOnAction(e -> {
+                    T item = getTableView().getItems().get(getIndex());
+                    try {
+                        Relacion360 relacion = resolver.apply(item);
+                        RelationDetailDialog.show(relacion);
+                    } catch (RuntimeException ex) {
+                        Notifier.error("No se pudo cargar el detalle: "
+                                + ex.getMessage());
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setGraphic(null);
+                } else {
+                    setGraphic(new HBox(button));
+                }
+            }
+        });
+        return column;
+    }
+
+    /**
+     * Construye el boton compacto "Ver detalle" para una celda de tabla.
+     *
+     * @return boton estilizado con icono
+     */
+    private static Button buildDetailButton() {
+        Button button = new Button("Ver detalle");
+        button.setGraphic(Icons.search());
+        button.getStyleClass().addAll("btn", "btn-table-action");
+        return button;
+    }
 
     /**
      * Crea una columna con un boton de accion por fila.

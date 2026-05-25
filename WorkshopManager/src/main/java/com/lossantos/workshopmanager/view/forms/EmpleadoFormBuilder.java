@@ -6,7 +6,6 @@ import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.service.ApiService.ApiResult;
 import com.lossantos.workshopmanager.view.components.FormDialog;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +26,7 @@ public final class EmpleadoFormBuilder {
     private EmpleadoFormBuilder() { }
 
     public static void showNewEmpleadoDialog() {
-        List<FormBuilder.FormOption> roles = loadRolesFromApi();
+        List<FormBuilder.FormOption> roles = FormOptionLoader.roles();
         if (roles.isEmpty()) {
             return;
         }
@@ -46,11 +45,12 @@ public final class EmpleadoFormBuilder {
             return;
         }
 
-        List<FormBuilder.FormOption> puestos = loadPuestosFromApi();
-        if (puestos.isEmpty()) {
+        List<FormBuilder.FormOption> puestos = FormOptionLoader.puestos();
+        List<FormBuilder.FormOption> talleres = FormOptionLoader.talleres();
+        if (puestos.isEmpty() || talleres.isEmpty()) {
             return;
         }
-        FormBuilder empFb = empleadoForm(null, roles, rolSeleccionado[0], puestos, null);
+        FormBuilder empFb = empleadoForm(null, roles, rolSeleccionado[0], puestos, talleres, null, null, null);
         final int idAuth = idAutenticacion[0];
         final String rol = rolSeleccionado[0];
         new FormDialog(
@@ -180,16 +180,19 @@ public final class EmpleadoFormBuilder {
     }
 
     public static void showEditEmpleadoDialog(Models.Empleado e) {
-        List<FormBuilder.FormOption> roles = loadRolesFromApi();
+        List<FormBuilder.FormOption> roles = FormOptionLoader.roles();
         if (roles.isEmpty()) {
             return;
         }
-        List<FormBuilder.FormOption> puestos = loadPuestosFromApi();
-        if (puestos.isEmpty()) {
+        List<FormBuilder.FormOption> puestos = FormOptionLoader.puestos();
+        List<FormBuilder.FormOption> talleres = FormOptionLoader.talleres();
+        List<FormBuilder.FormOption> cuentas = FormOptionLoader.cuentasAcceso();
+        if (puestos.isEmpty() || talleres.isEmpty() || cuentas.isEmpty()) {
             return;
         }
-        String selectedPuesto = e.idPuesto() == null ? null : String.valueOf(e.idPuesto());
-        FormBuilder fb = empleadoForm(e, roles, e.rol(), puestos, selectedPuesto);
+        String selectedPuesto = FormOptionLoader.selectedId(e.idPuesto());
+        FormBuilder fb = empleadoForm(e, roles, e.rol(), puestos, talleres, selectedPuesto,
+                FormOptionLoader.selectedId(e.idAutenticacion()), cuentas);
         new FormDialog("Editar empleado: " + e.nombreCompleto(), fb.getNode(),
                 () -> FormHelper.submit(fb,
                         () -> ApiService.update(ApiResource.EMPLEADO, e.idEmpleado(),
@@ -201,44 +204,6 @@ public final class EmpleadoFormBuilder {
     public static void deleteEmpleado(Models.Empleado e) {
         FormHelper.delete("el empleado " + e.nombreCompleto(),
                 () -> ApiService.delete(ApiResource.EMPLEADO, e.idEmpleado()));
-    }
-
-    private static List<FormBuilder.FormOption> loadRolesFromApi() {
-        List<Models.CatalogoItem> fromApi = ApiService.roles();
-        List<FormBuilder.FormOption> options = new ArrayList<>();
-        for (Models.CatalogoItem rol : fromApi) {
-            if (rol.id() == null || rol.id().isBlank()) {
-                continue;
-            }
-            String nombre = rol.nombre() == null || rol.nombre().isBlank()
-                    ? rol.id()
-                    : rol.nombre();
-            options.add(new FormBuilder.FormOption(rol.id(), nombre));
-        }
-        if (options.isEmpty()) {
-            FormHelper.error("No se pudieron cargar los roles.\n"
-                    + "Verifica la conexion y que GET /api/rol responda correctamente.");
-        }
-        return options;
-    }
-
-    private static List<FormBuilder.FormOption> loadPuestosFromApi() {
-        List<Models.CatalogoItem> fromApi = ApiService.puestos();
-        List<FormBuilder.FormOption> options = new ArrayList<>();
-        for (Models.CatalogoItem puesto : fromApi) {
-            if (puesto.id() == null || puesto.id().isBlank()) {
-                continue;
-            }
-            String nombre = puesto.nombre() == null || puesto.nombre().isBlank()
-                    ? "Puesto #" + puesto.id()
-                    : puesto.nombre();
-            options.add(new FormBuilder.FormOption(puesto.id().trim(), nombre));
-        }
-        if (options.isEmpty()) {
-            FormHelper.error("No se pudieron cargar los puestos.\n"
-                    + "Verifica la conexion y que GET /api/puesto responda correctamente.");
-        }
-        return options;
     }
 
     private static String defaultRolId(List<FormBuilder.FormOption> roles, String preferred) {
@@ -276,7 +241,10 @@ public final class EmpleadoFormBuilder {
             List<FormBuilder.FormOption> roles,
             String selectedRol,
             List<FormBuilder.FormOption> puestos,
-            String selectedPuestoId) {
+            List<FormBuilder.FormOption> talleres,
+            String selectedPuestoId,
+            String selectedAutenticacionId,
+            List<FormBuilder.FormOption> cuentasAcceso) {
         FormBuilder fb = new FormBuilder();
         fb.text("nombre", "Nombre", e == null ? null : e.nombre(), "Ej: Juan").required();
         fb.text("apellidoP", "Apellido paterno",
@@ -291,14 +259,14 @@ public final class EmpleadoFormBuilder {
                 e == null ? null : e.fechaContratacion()).required();
         fb.decimal("salarioMensual", "Salario mensual",
                 e == null ? null : e.salarioMensual(), "Ej: 12500.50").required();
-        if (e != null) {
-            fb.integer("idAutenticacion", "ID Autenticacion",
-                    e.idAutenticacion(), "Ej: 3003").required();
+        if (e != null && cuentasAcceso != null) {
+            fb.choiceOptions("idAutenticacion", "Cuenta de acceso", cuentasAcceso, selectedAutenticacionId)
+                    .required();
             fb.choiceOptions("rol", "Rol", roles, defaultRolId(roles, selectedRol)).required();
         }
         fb.choiceOptions("idPuesto", "Puesto", puestos, selectedPuestoId).required();
-        fb.integer("idTaller", "ID Taller",
-                e == null ? 1 : e.idTaller(), "Ej: 1").required();
+        fb.choiceOptions("idTaller", "Taller", talleres,
+                FormOptionLoader.selectedId(e == null ? 1 : e.idTaller())).required();
         return fb;
     }
 }

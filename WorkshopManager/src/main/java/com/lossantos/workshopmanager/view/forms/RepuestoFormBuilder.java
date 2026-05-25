@@ -5,6 +5,8 @@ import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.view.components.FormDialog;
 
+import java.util.List;
+
 /**
  * Formularios CRUD para Repuesto -> /api/repuesto
  *
@@ -16,7 +18,10 @@ public final class RepuestoFormBuilder {
     private RepuestoFormBuilder() { }
 
     public static void showNewRepuestoDialog() {
-        FormBuilder fb = form(null);
+        FormBuilder fb = buildForm(null);
+        if (fb == null) {
+            return;
+        }
         new FormDialog("Registrar nuevo repuesto", fb.getNode(),
                 () -> FormHelper.submit(fb,
                         () -> ApiService.create(ApiResource.REPUESTO, fb.collect()),
@@ -25,7 +30,10 @@ public final class RepuestoFormBuilder {
     }
 
     public static void showEditRepuestoDialog(Models.Repuesto r) {
-        FormBuilder fb = form(r);
+        FormBuilder fb = buildForm(r);
+        if (fb == null) {
+            return;
+        }
         new FormDialog("Editar repuesto: " + r.nombre(), fb.getNode(),
                 () -> FormHelper.submit(fb,
                         () -> ApiService.update(ApiResource.REPUESTO, r.idRepuesto(), fb.collect()),
@@ -38,7 +46,12 @@ public final class RepuestoFormBuilder {
                 () -> ApiService.delete(ApiResource.REPUESTO, r.idRepuesto()));
     }
 
-    private static FormBuilder form(Models.Repuesto r) {
+    private static FormBuilder buildForm(Models.Repuesto r) {
+        List<FormBuilder.FormOption> proveedores = FormOptionLoader.proveedores();
+        List<FormBuilder.FormOption> talleres = FormOptionLoader.talleres();
+        if (proveedores.isEmpty() || talleres.isEmpty()) {
+            return null;
+        }
         FormBuilder fb = new FormBuilder();
         fb.text("nombre", "Nombre", r == null ? null : r.nombre(), "Ej: Filtro de aceite").required();
         fb.text("marca", "Marca", r == null ? null : r.marca(), "Ej: Fram").required();
@@ -50,10 +63,11 @@ public final class RepuestoFormBuilder {
                 r == null ? 5 : r.minStock(), "Ej: 5").required();
         fb.text("codigoFabricante", "Codigo de fabricante",
                 r == null ? null : r.codigoFabricante(), "Ej: FR-PH7317");
-        fb.integer("idProveedor", "ID Proveedor",
-                r == null ? null : r.idProveedor(), "Ej: 1").required();
-        fb.integer("idTaller", "ID Taller",
-                r == null ? 1 : FormBuilder.coalesce(r.idTaller(), 1), "Ej: 1").required();
+        fb.choiceOptions("idProveedor", "Proveedor", proveedores,
+                FormOptionLoader.selectedId(r == null ? null : r.idProveedor())).required();
+        fb.choiceOptions("idTaller", "Taller", talleres,
+                FormOptionLoader.selectedId(r == null ? 1 : FormBuilder.coalesce(r.idTaller(), 1)))
+                .required();
         return fb;
     }
 }

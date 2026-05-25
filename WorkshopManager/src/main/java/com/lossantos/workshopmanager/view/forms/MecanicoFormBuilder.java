@@ -5,6 +5,8 @@ import com.lossantos.workshopmanager.model.Models;
 import com.lossantos.workshopmanager.service.ApiService;
 import com.lossantos.workshopmanager.view.components.FormDialog;
 
+import java.util.List;
+
 /**
  * Formularios CRUD para Mecanico -> /api/mecanico
  *
@@ -15,7 +17,10 @@ public final class MecanicoFormBuilder {
     private MecanicoFormBuilder() { }
 
     public static void showNewMecanicoDialog() {
-        FormBuilder fb = form(null);
+        FormBuilder fb = buildForm(null);
+        if (fb == null) {
+            return;
+        }
         new FormDialog("Registrar mecanico", fb.getNode(),
                 () -> FormHelper.submit(fb,
                         () -> ApiService.create(ApiResource.MECANICO, fb.collect()),
@@ -24,7 +29,10 @@ public final class MecanicoFormBuilder {
     }
 
     public static void showEditMecanicoDialog(Models.Mecanico m) {
-        FormBuilder fb = form(m);
+        FormBuilder fb = buildForm(m);
+        if (fb == null) {
+            return;
+        }
         new FormDialog("Editar mecanico #" + m.idMecanico(), fb.getNode(),
                 () -> FormHelper.submit(fb,
                         () -> ApiService.update(ApiResource.MECANICO, m.idMecanico(), fb.collect()),
@@ -37,10 +45,14 @@ public final class MecanicoFormBuilder {
                 () -> ApiService.delete(ApiResource.MECANICO, m.idMecanico()));
     }
 
-    private static FormBuilder form(Models.Mecanico m) {
+    private static FormBuilder buildForm(Models.Mecanico m) {
+        List<FormBuilder.FormOption> empleados = FormOptionLoader.empleados();
+        if (empleados.isEmpty()) {
+            return null;
+        }
         FormBuilder fb = new FormBuilder();
-        fb.integer("idEmpleado", "ID Empleado",
-                m == null ? null : m.idEmpleado(), "Ej: 3").required();
+        fb.choiceOptions("idEmpleado", "Empleado", empleados,
+                FormOptionLoader.selectedId(m == null ? null : m.idEmpleado())).required();
         fb.text("especialidad", "Especialidad",
                 m == null ? null : m.especialidad(), "Ej: Sistemas electricos").required();
         return fb;

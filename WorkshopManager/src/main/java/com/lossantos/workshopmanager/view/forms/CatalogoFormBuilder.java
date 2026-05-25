@@ -90,8 +90,8 @@ public final class CatalogoFormBuilder {
                                          boolean conDescripcion, boolean idTexto) {
         FormBuilder fb = new FormBuilder();
         if (idTexto && item == null) {
-            // El recurso Rol pide un idRol de texto al crear
-            fb.text("idRol", "ID (clave de texto)", null, "Ej: supervisor").required();
+            // El recurso Rol pide una clave de texto nueva al crear (no es FK a otro registro)
+            fb.text("idRol", "Clave del rol", null, "Ej: supervisor").required();
         }
         fb.text("nombre", "Nombre",
                 item == null ? null : item.nombre(), "Nombre del registro").required();

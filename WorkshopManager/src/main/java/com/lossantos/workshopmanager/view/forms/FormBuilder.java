@@ -266,6 +266,19 @@ public final class FormBuilder {
                     }
                 }
                 case BOOL -> data.put(f.key, ((CheckBox) f.control).isSelected());
+                case CHOICE_OPTION -> {
+                    FormOption v = ((ComboBox<FormOption>) f.control).getValue();
+                    if (v == null || v.id() == null || v.id().isBlank()) {
+                        data.put(f.key, null);
+                    } else {
+                        String id = v.id().trim();
+                        try {
+                            data.put(f.key, Integer.parseInt(id));
+                        } catch (NumberFormatException ex) {
+                            data.put(f.key, id);
+                        }
+                    }
+                }
                 case DATE -> {
                     LocalDate d = ((DatePicker) f.control).getValue();
                     data.put(f.key, d == null ? null : d.toString());
