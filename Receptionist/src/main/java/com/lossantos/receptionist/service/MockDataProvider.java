@@ -134,10 +134,30 @@ public final class MockDataProvider {
      */
     public static List<Models.Facturacion> facturacion() {
         List<Models.Facturacion> lista = new ArrayList<>();
-        lista.add(new Models.Facturacion(1, 1, "Juan Perez Lopez",
+        lista.add(new Models.Facturacion(1, 1, 1, "Juan Perez Lopez",
                 "PELJ900101ABC", 3500.00, "2026-05-18",
                 "Los Santos Customs"));
         return lista;
+    }
+
+    /**
+     * @return detalle simulado para impresion de factura
+     */
+    public static List<Models.DetalleFacturaCompleta> detalleFact(int idCliente) {
+        if (idCliente != 1) {
+            return List.of();
+        }
+        return List.of(new Models.DetalleFacturaCompleta(
+                1,
+                new Models.FacturaCliente(
+                        "Juan", "Perez", "Lopez",
+                        "PELJ900101ABC", "juan@email.com", "5511111111"),
+                new Models.FacturaPago(1, "2026-05-18T10:00:00", 3500.00),
+                new Models.FacturaTaller("Los Santos Customs", "LSCM292567"),
+                List.of(new Models.FacturaLineaRepuesto(
+                        1, "Filtro de aceite", 250.0, 250.0)),
+                List.of(new Models.FacturaLineaServicio(
+                        1, "Afinacion mayor", 3250.0, 3250.0))));
     }
 
     // ════════════════════════════════════════════════════════════════

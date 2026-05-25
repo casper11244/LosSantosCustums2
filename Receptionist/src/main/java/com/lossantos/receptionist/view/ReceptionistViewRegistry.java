@@ -2,6 +2,7 @@ package com.lossantos.receptionist.view;
 
 import com.lossantos.receptionist.model.Models;
 import com.lossantos.receptionist.service.ApiService;
+import com.lossantos.receptionist.service.FacturaPrintService;
 import com.lossantos.receptionist.service.RelationService;
 import com.lossantos.receptionist.service.RelationService.Relacion360;
 import com.lossantos.receptionist.util.Icons;
@@ -104,7 +105,7 @@ public final class ReceptionistViewRegistry {
                 PageFactory.col("Correo", Models.Cliente::correo),
                 PageFactory.col("Direccion", Models.Cliente::direccion),
                 verColumn(RelationService::detalleCliente),
-                accionColumn("Editar",
+                accionColumn("Accion", "Editar",
                         ClienteFormBuilder::showEditDialog),
                 borrarColumn("Borrar", ApiResource.CLIENTE, Models.Cliente::idCliente));
 
@@ -140,7 +141,7 @@ public final class ReceptionistViewRegistry {
                 PageFactory.col("Kilometraje",
                         v -> String.format("%,d km", v.kilometraje())),
                 verColumn(RelationService::detalleVehiculo),
-                accionColumn("Editar",
+                accionColumn("Accion", "Editar",
                         VehiculoFormBuilder::showEditDialog),
                 borrarColumn("Borrar", ApiResource.VEHICULO, Models.Vehiculo::idVehiculo));
 
@@ -176,7 +177,7 @@ public final class ReceptionistViewRegistry {
                         c -> c.motivoCancelacion() == null
                                 ? "-" : c.motivoCancelacion()),
                 verColumn(RelationService::detalleCita),
-                accionColumn("Editar",
+                accionColumn("Accion", "Editar",
                         CitaFormBuilder::showEditDialog),
                 borrarColumn("Borrar", ApiResource.CITA, Models.Cita::idCita));
 
@@ -246,7 +247,7 @@ public final class ReceptionistViewRegistry {
                         p -> formatMoney(p.monto())),
                 PageFactory.col("Referencia", Models.Pago::referencia),
                 verColumn(RelationService::detallePago),
-                accionColumn("Editar",
+                accionColumn("Accion", "Editar",
                         PagoFormBuilder::showEditDialog));
 
         return PageFactory.tablePageWithAction(
@@ -282,6 +283,7 @@ public final class ReceptionistViewRegistry {
                 PageFactory.col("Fecha", Models.Facturacion::fecha),
                 PageFactory.col("Taller emisor",
                         Models.Facturacion::taller),
+                accionColumn("Imprimir", "Imprimir", FacturaPrintService::imprimir),
                 verColumn(RelationService::detalleFactura));
 
         return PageFactory.tablePageWithAction(
@@ -489,8 +491,8 @@ public final class ReceptionistViewRegistry {
      * @return columna con botones de accion
      */
     private static <T> TableColumn<T, Void> accionColumn(
-            String label, Consumer<T> action) {
-        TableColumn<T, Void> column = new TableColumn<>("Accion");
+            String columnTitle, String label, Consumer<T> action) {
+        TableColumn<T, Void> column = new TableColumn<>(columnTitle);
         column.setReorderable(false);
         column.setSortable(false);
         column.setCellFactory(col -> new TableCell<>() {

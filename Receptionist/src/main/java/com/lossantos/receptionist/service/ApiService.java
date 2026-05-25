@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Capa de servicio del Recepcionista: fachada unica de acceso a datos.
@@ -142,6 +143,50 @@ public final class ApiService {
             logError("GET", ApiResource.FACTURACION, ex);
             return MockDataProvider.facturacion();
         }
+    }
+
+    /**
+     * Detalle completo de facturas de un cliente (repuestos, servicios, pago).
+     * Endpoint: GET /api/facturacion/detalleFact/{idCliente}
+     */
+    public static List<Models.DetalleFacturaCompleta> detalleFactPorCliente(int idCliente) {
+        if (ApiConfig.USE_MOCK_DATA) {
+            return MockDataProvider.detalleFact(idCliente);
+        }
+        try {
+            String url = ApiConfig.getInstance()
+                    .resolveEndpoint("facturacion/detalleFact/" + idCliente);
+            return getList(url).stream()
+                    .map(ApiService::mapDetalleFactura)
+                    .toList();
+        } catch (Exception ex) {
+            logError("GET detalleFact", ApiResource.FACTURACION, ex);
+            return MockDataProvider.detalleFact(idCliente);
+        }
+    }
+
+    /**
+     * Busca el detalle imprimible de una factura concreta dentro del cliente.
+     */
+    public static Optional<Models.DetalleFacturaCompleta> detalleFacturaParaImprimir(
+            int idCliente, int idFacturacion) {
+        return detalleFactPorCliente(idCliente).stream()
+                .filter(d -> d.idFacturacion() == idFacturacion)
+                .findFirst();
+    }
+
+    /**
+     * Resuelve {@code idCliente} a partir del listado de facturas si la fila no lo trae.
+     */
+    public static int idClientePorFacturacion(int idFacturacion) {
+        for (Models.Facturacion f : facturacion()) {
+            if (f.idFacturacion() == idFacturacion
+                    && f.idCliente() != null
+                    && f.idCliente() > 0) {
+                return f.idCliente();
+            }
+        }
+        return 0;
     }
 
     public static List<Models.Mecanico> mecanicos() {
@@ -526,14 +571,100 @@ public final class ApiService {
     }
 
     private static Models.Facturacion mapFacturacion(Map<String, Object> m) {
+        Integer idCliente = nullableInt(m, "idCliente");
         return new Models.Facturacion(
                 firstInt(m, "idFacturacion", "id"),
                 firstInt(m, "idPago"),
-                (firstText(m, "nombreC") + " " + firstText(m, "apellidoPC") + " " + firstText(m, "apellidoMC")).trim(),
+                idCliente,
+                (firstText(m, "nombreC", "clienteNombre") + " "
+                        + firstText(m, "apellidoPC") + " "
+                        + firstText(m, "apellidoMC")).trim(),
                 firstText(m, "rfcC", "rfcCliente"),
                 firstDouble(m, "montoPago", "monto"),
                 firstText(m, "fechaPago", "fecha"),
                 firstText(m, "nombreTaller", "taller"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Models.DetalleFacturaCompleta mapDetalleFactura(Map<String, Object> m) {
+        Map<String, Object> cliente = mapOrEmpty(m.get("cliente"));
+        Map<String, Object> pago = mapOrEmpty(m.get("pago"));
+        Map<String, Object> taller = mapOrEmpty(m.get("taller"));
+        List<Map<String, Object>> repuestos = listOrEmpty(m.get("detallesRepuesto"));
+        List<Map<String, Object>> servicios = listOrEmpty(m.get("detallesServicio"));
+
+        return new Models.DetalleFacturaCompleta(
+                firstInt(m, "idFacturacion", "id"),
+                new Models.FacturaCliente(
+                        firstText(cliente, "nombre"),
+                        firstText(cliente, "apellidoP", "apellido_p"),
+                        firstText(cliente, "apellidoM", "apellido_m"),
+                        firstText(cliente, "rfc"),
+                        firstText(cliente, "correo", "email"),
+                        firstText(cliente, "telefono")),
+                new Models.FacturaPago(
+                        firstInt(pago, "idPago", "id"),
+                        firstText(pago, "fecha", "fechaPago"),
+                        firstDouble(pago, "monto", "montoPago")),
+                new Models.FacturaTaller(
+                        firstText(taller, "nombre", "nombreTaller"),
+                        firstText(taller, "rfc", "rfcTaller")),
+                repuestos.stream().map(ApiService::mapLineaRepuesto).toList(),
+                servicios.stream().map(ApiService::mapLineaServicio).toList());
+    }
+
+    private static Models.FacturaLineaRepuesto mapLineaRepuesto(Map<String, Object> m) {
+        return new Models.FacturaLineaRepuesto(
+                firstInt(m, "cantidad", "cant"),
+                firstText(m, "nombre", "descripcion"),
+                firstDouble(m, "precioUnitario", "precio_unitario"),
+                nullableDouble(m, "subtotal"));
+    }
+
+    private static Models.FacturaLineaServicio mapLineaServicio(Map<String, Object> m) {
+        return new Models.FacturaLineaServicio(
+                firstInt(m, "cantidad", "cant"),
+                firstText(m, "concepto", "nombre", "descripcion"),
+                firstDouble(m, "precioUnitario", "precio_unitario"),
+                nullableDouble(m, "subtotal"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> mapOrEmpty(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            return (Map<String, Object>) map;
+        }
+        return Collections.emptyMap();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> listOrEmpty(Object value) {
+        if (value instanceof List<?> list) {
+            return list.stream()
+                    .filter(Map.class::isInstance)
+                    .map(item -> (Map<String, Object>) item)
+                    .toList();
+        }
+        return Collections.emptyList();
+    }
+
+    private static Integer nullableInt(Map<String, Object> m, String... keys) {
+        for (String key : keys) {
+            if (m.containsKey(key) && m.get(key) != null) {
+                int v = asInt(m.get(key));
+                return v > 0 ? v : null;
+            }
+        }
+        return null;
+    }
+
+    private static Double nullableDouble(Map<String, Object> m, String... keys) {
+        for (String key : keys) {
+            if (m.containsKey(key) && m.get(key) != null) {
+                return asDouble(m.get(key));
+            }
+        }
+        return null;
     }
 
     private static Models.Mecanico mapMecanico(Map<String, Object> m) {

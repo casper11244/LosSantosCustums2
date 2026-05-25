@@ -135,4 +135,19 @@ public final class WindowSizing {
         stage.setX(vb.getMinX() + (vb.getWidth() - w) / 2.0);
         stage.setY(vb.getMinY() + (vb.getHeight() - h) / 2.0);
     }
+
+    /**
+     * Tamano amplio para vista previa de factura (casi pantalla completa).
+     */
+    public static void applyFacturaPreview(Stage stage) {
+        Rectangle2D vb = visualBounds();
+        double w = Math.min(1240, vb.getWidth() * SCREEN_USAGE_RATIO);
+        double h = Math.min(940, vb.getHeight() * SCREEN_USAGE_RATIO);
+        stage.setWidth(w);
+        stage.setHeight(h);
+        stage.setMinWidth(Math.min(960, w));
+        stage.setMinHeight(Math.min(720, h));
+        centerOnScreen(stage);
+        stage.setOnShown(e -> centerOnScreen(stage));
+    }
 }

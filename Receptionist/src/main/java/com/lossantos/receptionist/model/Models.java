@@ -1,5 +1,7 @@
 package com.lossantos.receptionist.model;
 
+import java.util.List;
+
 /**
  * Contenedor de los modelos de dominio del rol <b>Recepcionista</b>.
  *
@@ -213,12 +215,70 @@ public final class Models {
     public record Facturacion(
             int idFacturacion,
             int idPago,
+            Integer idCliente,
             String clienteNombre,
             String rfcCliente,
             double monto,
             String fecha,
             String taller
     ) { }
+
+    // ════════════════════════════════════════════════════════════════
+    // DETALLE FACTURA PARA IMPRESION  ->  /api/facturacion/detalleFact/{idCliente}
+    // ════════════════════════════════════════════════════════════════
+    public record DetalleFacturaCompleta(
+            int idFacturacion,
+            FacturaCliente cliente,
+            FacturaPago pago,
+            FacturaTaller taller,
+            List<FacturaLineaRepuesto> detallesRepuesto,
+            List<FacturaLineaServicio> detallesServicio
+    ) { }
+
+    public record FacturaCliente(
+            String nombre,
+            String apellidoP,
+            String apellidoM,
+            String rfc,
+            String correo,
+            String telefono
+    ) {
+        public String nombreCompleto() {
+            return (safe(nombre) + " " + safe(apellidoP) + " " + safe(apellidoM)).trim();
+        }
+
+        private static String safe(String s) {
+            return s == null ? "" : s.trim();
+        }
+    }
+
+    public record FacturaPago(int idPago, String fecha, double monto) { }
+
+    public record FacturaTaller(String nombre, String rfc) { }
+
+    public record FacturaLineaRepuesto(
+            int cantidad,
+            String nombre,
+            double precioUnitario,
+            Double subtotal
+    ) {
+        public double subtotalCalculado() {
+            if (subtotal != null) return subtotal;
+            return cantidad * precioUnitario;
+        }
+    }
+
+    public record FacturaLineaServicio(
+            int cantidad,
+            String concepto,
+            double precioUnitario,
+            Double subtotal
+    ) {
+        public double subtotalCalculado() {
+            if (subtotal != null) return subtotal;
+            return cantidad * precioUnitario;
+        }
+    }
 
     // ════════════════════════════════════════════════════════════════
     // MECANICO  ->  disponibilidad para asignar o informar al cliente
