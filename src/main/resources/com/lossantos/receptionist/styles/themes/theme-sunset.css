@@ -1,0 +1,34 @@
+/* WorkshopManager - Tema SUNSET LOS SANTOS (naranjas y ambar del atardecer) */
+.root {
+    -c-bg:            #14100a;
+    -c-sidebar:       #1a1206;
+    -c-sidebar-logo:  #100b04;
+    -c-topbar:        #1a1206;
+    -c-card:          #221809;
+    -c-input:         #2a1e0c;
+    -c-row:           #261b0b;
+    -c-row-hover:     #352712;
+    -c-chip-bg:       #2a1e0c;
+
+    -c-border:        #43321a;
+    -c-border-soft:   #322513;
+    -c-border-strong: #574123;
+
+    -c-text:          #fff3e0;
+    -c-text-dim:      #e8d4b0;
+    -c-text-muted:    #a8916b;
+
+    -c-accent:        #f59e0b;
+    -c-accent-2:      #d97706;
+    -c-accent-soft:   rgba(245,158,11,0.18);
+
+    -c-nav-hover:     #2e2110;
+    -c-nav-active:    #3a2a14;
+
+    -c-success:       #65a30d;
+    -c-danger:        #ef4444;
+
+    -c-logout-bg:     rgba(239,68,68,0.10);
+    -c-logout-hover:  rgba(239,68,68,0.20);
+    -c-logout-border: rgba(239,68,68,0.30);
+}

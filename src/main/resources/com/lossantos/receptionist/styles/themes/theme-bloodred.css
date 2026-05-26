@@ -1,0 +1,34 @@
+/* WorkshopManager - Tema BLOOD RED (rojo agresivo de alto contraste) */
+.root {
+    -c-bg:            #120707;
+    -c-sidebar:       #160808;
+    -c-sidebar-logo:  #0d0505;
+    -c-topbar:        #160808;
+    -c-card:          #200d0d;
+    -c-input:         #281010;
+    -c-row:           #240e0e;
+    -c-row-hover:     #341616;
+    -c-chip-bg:       #281010;
+
+    -c-border:        #45201f;
+    -c-border-soft:   #331818;
+    -c-border-strong: #5c2b29;
+
+    -c-text:          #ffeaea;
+    -c-text-dim:      #e6c4c4;
+    -c-text-muted:    #a87f7f;
+
+    -c-accent:        #ef4444;
+    -c-accent-2:      #b91c1c;
+    -c-accent-soft:   rgba(239,68,68,0.16);
+
+    -c-nav-hover:     #2e1414;
+    -c-nav-active:    #3a1818;
+
+    -c-success:       #4ade80;
+    -c-danger:        #f59e0b;
+
+    -c-logout-bg:     rgba(245,158,11,0.12);
+    -c-logout-hover:  rgba(245,158,11,0.22);
+    -c-logout-border: rgba(245,158,11,0.32);
+}

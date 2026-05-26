@@ -1,0 +1,34 @@
+/* WorkshopManager - Tema MIDNIGHT PURPLE (morado profundo intenso) */
+.root {
+    -c-bg:            #0a0618;
+    -c-sidebar:       #0d0820;
+    -c-sidebar-logo:  #07040f;
+    -c-topbar:        #0d0820;
+    -c-card:          #15102c;
+    -c-input:         #1b1438;
+    -c-row:           #181133;
+    -c-row-hover:     #241a4d;
+    -c-chip-bg:       #1b1438;
+
+    -c-border:        #2d2156;
+    -c-border-soft:   #221940;
+    -c-border-strong: #3d2e72;
+
+    -c-text:          #f3ecff;
+    -c-text-dim:      #cdbdf0;
+    -c-text-muted:    #7d6ba8;
+
+    -c-accent:        #a855f7;
+    -c-accent-2:      #7c3aed;
+    -c-accent-soft:   rgba(168,85,247,0.18);
+
+    -c-nav-hover:     #1f1644;
+    -c-nav-active:    #2a1e58;
+
+    -c-success:       #2dd4bf;
+    -c-danger:        #fb7185;
+
+    -c-logout-bg:     rgba(251,113,133,0.10);
+    -c-logout-hover:  rgba(251,113,133,0.20);
+    -c-logout-border: rgba(251,113,133,0.30);
+}
