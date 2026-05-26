@@ -2,6 +2,7 @@ package com.lossantos.warehouse.view;
 
 import com.lossantos.warehouse.model.Models;
 import com.lossantos.warehouse.service.ApiService;
+import com.lossantos.warehouse.service.NameResolver;
 import com.lossantos.warehouse.util.Icons;
 import com.lossantos.warehouse.view.components.PageFactory;
 import com.lossantos.warehouse.view.forms.CategoriaFormBuilder;
@@ -73,7 +74,9 @@ public final class WarehouseViewRegistry {
                 PageFactory.col("Repuesto", Models.Repuesto::nombre),
                 PageFactory.col("Marca", Models.Repuesto::marca),
                 PageFactory.col("Categoria",
-                        Models.Repuesto::categoriaNombre),
+                        NameResolver::categoriaDe),
+                PageFactory.col("Proveedor",
+                        NameResolver::proveedorDe),
                 PageFactory.col("Codigo fabricante",
                         Models.Repuesto::codigoFabricante),
                 PageFactory.col("Precio",
@@ -140,7 +143,7 @@ public final class WarehouseViewRegistry {
                 PageFactory.col("ID",
                         m -> String.valueOf(m.idMovimiento())),
                 PageFactory.col("Repuesto",
-                        Models.MovimientoInventario::repuestoNombre),
+                        NameResolver::repuestoDe),
                 PageFactory.col("Tipo",
                         Models.MovimientoInventario::tipoMovimiento),
                 PageFactory.col("Cantidad",
