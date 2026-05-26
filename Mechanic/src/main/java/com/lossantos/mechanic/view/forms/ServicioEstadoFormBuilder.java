@@ -53,7 +53,9 @@ public final class ServicioEstadoFormBuilder {
         form.setPadding(new Insets(20, 24, 12, 24));
 
         ComboBox<String> estadoCombo =
-                FormFields.comboBox(ESTADOS, servicio.estadoServicio());
+                FormFields.comboBox(ESTADOS,
+                        com.lossantos.mechanic.service.NameResolver
+                                .estadoDe(servicio));
 
         TextField fechaEntrega = FormFields.textField(
                 "Fecha de entrega",

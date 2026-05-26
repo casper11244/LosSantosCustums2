@@ -44,6 +44,12 @@ public enum ApiResource {
     /** Inventario de repuestos. */
     REPUESTO        ("repuesto",         "Repuestos (inventario)"),
 
+    /** Catalogo de tipos de servicio. */
+    TIPO_SERVICIO   ("tipo-servicio",    "Tipo de Servicio (catalogo)"),
+
+    /** Catalogo de estados de servicio. */
+    ESTADO_SERVICIO ("estado-servicio",  "Estado de Servicio (catalogo)"),
+
     /** Perfil de mecanicos. */
     MECANICO        ("mecanico",         "Mecanico (perfil)");
 

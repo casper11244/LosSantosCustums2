@@ -2,11 +2,13 @@ package com.lossantos.mechanic.view;
 
 import com.lossantos.mechanic.model.Models;
 import com.lossantos.mechanic.service.ApiService;
+import com.lossantos.mechanic.service.NameResolver;
 import com.lossantos.mechanic.util.Icons;
 import com.lossantos.mechanic.view.components.PageFactory;
 import com.lossantos.mechanic.view.forms.DetalleRepuestoFormBuilder;
 import com.lossantos.mechanic.view.forms.DetalleServicioFormBuilder;
 import com.lossantos.mechanic.view.forms.ServicioEstadoFormBuilder;
+import com.lossantos.mechanic.view.forms.ServicioFormBuilder;
 import javafx.scene.control.Button;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -79,26 +81,31 @@ public final class MechanicViewRegistry {
                 PageFactory.col("ID",
                         s -> String.valueOf(s.idServicio())),
                 PageFactory.col("Vehiculo",
-                        Models.Servicio::vehiculoDescripcion),
+                        NameResolver::vehiculoDe),
                 PageFactory.col("Tipo de servicio",
-                        Models.Servicio::tipoServicio),
+                        NameResolver::tipoDe),
                 PageFactory.col("Estado",
-                        Models.Servicio::estadoServicio),
+                        NameResolver::estadoDe),
+                PageFactory.col("Mecanico",
+                        Models.Servicio::mecanicoNombre),
                 PageFactory.col("Registro",
-                        Models.Servicio::fechaRegistro),
+                        s -> s.fechaRegistro() == null
+                                ? "-" : s.fechaRegistro()),
                 PageFactory.col("Entrega",
                         s -> s.fechaEntrega() == null
                                 ? "-" : s.fechaEntrega()),
                 PageFactory.col("Precio",
                         s -> formatMoney(s.precioAplicado())),
-                accionColumn("Actualizar estado",
-                        ServicioEstadoFormBuilder::showUpdateDialog));
+                accionesServicioColumn());
 
-        return PageFactory.tablePage(
+        return PageFactory.tablePageWithAction(
                 "Mis Servicios",
-                "Trabajos asignados a ti - actualiza el estado de cada uno",
+                "Trabajos asignados a ti - registra, edita, actualiza y "
+                        + "elimina cada uno",
                 tabla,
-                ApiService::misServicios);
+                ApiService::misServicios,
+                "Registrar servicio",
+                ServicioFormBuilder::showNewDialog);
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -111,7 +118,7 @@ public final class MechanicViewRegistry {
      */
     private static Region vehiculosView() {
         TableView<Models.Vehiculo> tabla =
-                PageFactory.tableOf(ApiService.vehiculos());
+                PageFactory.tableOf(ApiService.misVehiculos());
         tabla.getColumns().setAll(
                 PageFactory.col("Placas", Models.Vehiculo::placas),
                 PageFactory.col("Propietario",
@@ -127,9 +134,10 @@ public final class MechanicViewRegistry {
 
         return PageFactory.tablePage(
                 "Vehiculos",
-                "Consulta los carros a reparar y de quien son (solo lectura)",
+                "Los carros de tus servicios asignados y de quien son "
+                        + "(solo lectura)",
                 tabla,
-                ApiService::vehiculos);
+                ApiService::misVehiculos);
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -274,42 +282,6 @@ public final class MechanicViewRegistry {
     // ════════════════════════════════════════════════════════════════
 
     /**
-     * Crea una columna con un boton de accion por fila.
-     *
-     * @param label  texto del boton
-     * @param action accion a ejecutar con el objeto de la fila
-     * @param <T>    tipo de objeto de cada fila
-     * @return columna con botones de accion
-     */
-    private static <T> TableColumn<T, Void> accionColumn(
-            String label, java.util.function.Consumer<T> action) {
-        TableColumn<T, Void> column = new TableColumn<>("Accion");
-        column.setReorderable(false);
-        column.setSortable(false);
-        column.setCellFactory(col -> new TableCell<>() {
-            private final Button button = buildActionButton(label);
-
-            {
-                button.setOnAction(e -> {
-                    T item = getTableView().getItems().get(getIndex());
-                    action.accept(item);
-                });
-            }
-
-            @Override
-            protected void updateItem(Void item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty) {
-                    setGraphic(null);
-                } else {
-                    setGraphic(new HBox(button));
-                }
-            }
-        });
-        return column;
-    }
-
-    /**
      * Crea una columna con dos botones por fila: <b>Editar</b> y
      * <b>Eliminar</b>.
      *
@@ -338,6 +310,54 @@ public final class MechanicViewRegistry {
                 deleteBtn.setOnAction(e -> {
                     T item = getTableView().getItems().get(getIndex());
                     onDelete.accept(item);
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : box);
+            }
+        });
+        return column;
+    }
+
+    /**
+     * Crea la columna de acciones de la tabla de servicios, con tres
+     * botones por fila: <b>Estado</b> (actualizar avance), <b>Editar</b>
+     * (modificar el servicio completo) y <b>Eliminar</b>.
+     *
+     * @return columna con los tres botones de accion del servicio
+     */
+    private static TableColumn<Models.Servicio, Void>
+            accionesServicioColumn() {
+        TableColumn<Models.Servicio, Void> column =
+                new TableColumn<>("Acciones");
+        column.setReorderable(false);
+        column.setSortable(false);
+        column.setMinWidth(260);
+        column.setCellFactory(col -> new TableCell<>() {
+            private final Button estadoBtn = buildActionButton("Estado");
+            private final Button editBtn = buildActionButton("Editar");
+            private final Button deleteBtn = buildDeleteButton();
+            private final HBox box =
+                    new HBox(8, estadoBtn, editBtn, deleteBtn);
+
+            {
+                estadoBtn.setOnAction(e -> {
+                    Models.Servicio item =
+                            getTableView().getItems().get(getIndex());
+                    ServicioEstadoFormBuilder.showUpdateDialog(item);
+                });
+                editBtn.setOnAction(e -> {
+                    Models.Servicio item =
+                            getTableView().getItems().get(getIndex());
+                    ServicioFormBuilder.showEditDialog(item);
+                });
+                deleteBtn.setOnAction(e -> {
+                    Models.Servicio item =
+                            getTableView().getItems().get(getIndex());
+                    ServicioFormBuilder.deleteServicio(item);
                 });
             }
 

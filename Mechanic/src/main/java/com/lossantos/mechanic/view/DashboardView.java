@@ -115,7 +115,9 @@ public final class DashboardView {
     private static long contarPorEstado(List<Models.Servicio> servicios,
                                         String estado) {
         return servicios.stream()
-                .filter(s -> estado.equalsIgnoreCase(s.estadoServicio()))
+                .filter(s -> estado.equalsIgnoreCase(
+                        com.lossantos.mechanic.service.NameResolver
+                                .estadoDe(s)))
                 .count();
     }
 }

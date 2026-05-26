@@ -28,33 +28,74 @@ public final class Models {
     // Endpoint: /api/servicio
     // ════════════════════════════════════════════════════════════════
     /**
+     * Referencia anidada al mecanico dentro de un servicio.
+     *
+     * <p>El endpoint {@code GET /api/servicio} devuelve el mecanico como un
+     * objeto anidado ({@code "mecanico": { "idMecanico": 1, "nombreCompleto":
+     * "..." }}), no como campos planos. Este record refleja esa estructura.</p>
+     *
+     * @param idMecanico     id del mecanico asignado
+     * @param nombreCompleto nombre legible del mecanico
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record ServicioMecanicoRef(
+            @JsonAlias({"id_mecanico", "idMecanico"}) int idMecanico,
+            @JsonAlias({"nombre_completo", "nombreCompleto"}) String nombreCompleto) { }
+
+    /**
      * Servicio de taller asignado a un mecanico.
      *
-     * @param idServicio        identificador unico del servicio
-     * @param idCita            cita que origino el servicio
-     * @param vehiculoDescripcion descripcion legible del vehiculo (marca/modelo/placas)
-     * @param tipoServicio      tipo de trabajo (ej. "Cambio de Aceite")
-     * @param idMecanico        mecanico asignado a este servicio
-     * @param mecanicoNombre    nombre del mecanico asignado
-     * @param estadoServicio    estado actual (Pendiente, En Progreso, Completado...)
-     * @param precioAplicado    precio total aplicado al servicio
-     * @param fechaRegistro     fecha/hora en que se registro el servicio
-     * @param fechaEntrega      fecha/hora de entrega (null si no se ha entregado)
-     * @param observaciones     notas tecnicas del servicio (max. 500 caracteres)
+     * <p>El {@code GET} de la API devuelve los catalogos como ids
+     * ({@code idTipoServicio}, {@code idEstadoServicio}, {@code idTaller}) y
+     * el mecanico como objeto anidado. Los campos legibles
+     * ({@code tipoServicio}, {@code estadoServicio},
+     * {@code vehiculoDescripcion}) se resuelven aparte con GETs adicionales,
+     * por eso aqui pueden venir vacios.</p>
+     *
+     * @param idServicio          identificador unico del servicio
+     * @param idCita              cita que origino el servicio
+     * @param vehiculoDescripcion descripcion legible del vehiculo (resuelta aparte)
+     * @param idTipoServicio      id del tipo de trabajo
+     * @param tipoServicio        nombre del tipo de trabajo (resuelto aparte)
+     * @param mecanico            referencia anidada al mecanico asignado
+     * @param idEstadoServicio    id del estado del servicio
+     * @param estadoServicio      nombre del estado (resuelto aparte)
+     * @param precioAplicado      precio total aplicado al servicio
+     * @param fechaRegistro       fecha/hora en que se registro el servicio
+     * @param fechaEntrega        fecha/hora de entrega (null si no se ha entregado)
+     * @param observaciones       notas tecnicas del servicio (max. 500 caracteres)
+     * @param idTaller            id del taller donde se realiza el servicio
      */
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record Servicio(
             int idServicio,
             int idCita,
             String vehiculoDescripcion,
+            Integer idTipoServicio,
             String tipoServicio,
-            int idMecanico,
-            String mecanicoNombre,
+            ServicioMecanicoRef mecanico,
+            Integer idEstadoServicio,
             String estadoServicio,
             double precioAplicado,
             String fechaRegistro,
             String fechaEntrega,
-            String observaciones
-    ) { }
+            String observaciones,
+            Integer idTaller
+    ) {
+        /** @return id del mecanico asignado (desde el objeto anidado), o 0 */
+        public int idMecanico() {
+            return mecanico == null ? 0 : mecanico.idMecanico();
+        }
+
+        /** @return nombre del mecanico asignado (desde el objeto anidado) */
+        public String mecanicoNombre() {
+            return mecanico == null ? "" : safeText(mecanico.nombreCompleto());
+        }
+
+        private static String safeText(String s) {
+            return s == null ? "" : s.trim();
+        }
+    }
 
     // ════════════════════════════════════════════════════════════════
     // VEHICULO  ->  el carro que el mecanico va a reparar (solo lectura)

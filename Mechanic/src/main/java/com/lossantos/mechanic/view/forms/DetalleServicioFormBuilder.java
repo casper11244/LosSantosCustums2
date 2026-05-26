@@ -232,8 +232,10 @@ public final class DetalleServicioFormBuilder {
             public String toString(Models.Servicio s) {
                 return s == null ? ""
                         : "#" + s.idServicio() + " - "
-                        + s.tipoServicio() + " ("
-                        + s.vehiculoDescripcion() + ")";
+                        + com.lossantos.mechanic.service.NameResolver
+                                .tipoDe(s) + " ("
+                        + com.lossantos.mechanic.service.NameResolver
+                                .vehiculoDe(s) + ")";
             }
 
             @Override

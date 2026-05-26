@@ -129,7 +129,9 @@ public final class DetalleRepuestoFormBuilder {
             @Override
             public String toString(Models.Servicio s) {
                 return s == null ? ""
-                        : "#" + s.idServicio() + " - " + s.tipoServicio();
+                        : "#" + s.idServicio() + " - "
+                        + com.lossantos.mechanic.service.NameResolver
+                                .tipoDe(s);
             }
 
             @Override

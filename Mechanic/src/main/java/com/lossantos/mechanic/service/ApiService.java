@@ -74,6 +74,107 @@ public final class ApiService {
     }
 
     /**
+     * Obtiene unicamente los vehiculos vinculados a los servicios asignados
+     * al mecanico que ha iniciado sesion.
+     *
+     * <p>La cadena de relacion es
+     * {@code servicio -> cita -> vehiculo}: se toman las citas de los
+     * servicios del mecanico y, de esas citas, los vehiculos
+     * correspondientes. Asi el mecanico solo ve los carros en los que
+     * realmente trabaja.</p>
+     *
+     * @return lista de vehiculos del mecanico actual
+     */
+    public static List<Models.Vehiculo> misVehiculos() {
+        List<Models.Servicio> servicios = misServicios();
+        if (servicios.isEmpty()) {
+            return List.of();
+        }
+        // 1) ids de cita de mis servicios
+        java.util.Set<Integer> idsCita = new java.util.HashSet<>();
+        for (Models.Servicio s : servicios) {
+            idsCita.add(s.idCita());
+        }
+        // 2) ids de vehiculo a partir de esas citas
+        java.util.Set<Integer> idsVehiculo = new java.util.HashSet<>();
+        java.util.Map<Integer, String> descripcionPorCita =
+                new java.util.HashMap<>();
+        for (JsonNode n : citasJson()) {
+            int idCita = n.path("idCita").asInt(n.path("id").asInt(0));
+            if (!idsCita.contains(idCita)) {
+                continue;
+            }
+            int idVehiculo = n.path("idVehiculo")
+                    .asInt(n.path("id_vehiculo").asInt(0));
+            if (idVehiculo > 0) {
+                idsVehiculo.add(idVehiculo);
+            }
+        }
+        // Respaldo: si las citas no traen idVehiculo, casar por descripcion
+        boolean sinIds = idsVehiculo.isEmpty();
+        for (Models.Servicio s : servicios) {
+            if (s.vehiculoDescripcion() != null
+                    && !s.vehiculoDescripcion().isBlank()) {
+                descripcionPorCita.put(s.idCita(),
+                        s.vehiculoDescripcion().trim());
+            }
+        }
+        // 3) filtrar la lista de vehiculos
+        List<Models.Vehiculo> resultado = new ArrayList<>();
+        for (Models.Vehiculo v : vehiculos()) {
+            if (idsVehiculo.contains(v.idVehiculo())) {
+                resultado.add(v);
+            } else if (sinIds && coincidePorTexto(v, descripcionPorCita)) {
+                resultado.add(v);
+            }
+        }
+        return resultado;
+    }
+
+    /**
+     * Comprueba si un vehiculo coincide con alguna descripcion textual de
+     * los servicios del mecanico (respaldo cuando la cita no trae el id).
+     *
+     * @param v             vehiculo a evaluar
+     * @param descripciones descripciones de vehiculo por cita
+     * @return {@code true} si las placas o el modelo aparecen en alguna
+     */
+    private static boolean coincidePorTexto(Models.Vehiculo v,
+            java.util.Map<Integer, String> descripciones) {
+        String placas = v.placas() == null
+                ? "" : v.placas().toLowerCase().trim();
+        for (String desc : descripciones.values()) {
+            String d = desc.toLowerCase();
+            if (!placas.isBlank() && d.contains(placas)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Obtiene las citas como nodos JSON crudos (para cruces internos).
+     *
+     * @return nodos de cita (vacio si la API falla)
+     */
+    private static Iterable<JsonNode> citasJson() {
+        if (ApiConfig.USE_MOCK_DATA) {
+            return java.util.Collections.emptyList();
+        }
+        try {
+            JsonNode array = extractArray(
+                    ApiHttpClient.getTree(ApiResource.CITA));
+            if (array != null && array.isArray()) {
+                return array;
+            }
+        } catch (Exception ex) {
+            System.err.println("[ApiService] No se pudieron leer las citas: "
+                    + ex.getMessage());
+        }
+        return java.util.Collections.emptyList();
+    }
+
+    /**
      * Obtiene las citas agendadas (solo lectura).
      *
      * @return lista de citas
@@ -241,6 +342,106 @@ public final class ApiService {
         } catch (Exception ex) {
             System.err.println("[ApiService] No se pudo resolver el estado '"
                     + nombreEstado + "': " + ex.getMessage());
+        }
+        return 0;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // OPCIONES DE CATALOGO  (para los desplegables de los formularios)
+    // ════════════════════════════════════════════════════════════════
+
+    /**
+     * Obtiene las citas como opciones de desplegable {@code id -> etiqueta}.
+     *
+     * <p>La etiqueta combina la cita con la descripcion del vehiculo para
+     * que el mecanico identifique facilmente a que carro corresponde.</p>
+     *
+     * @return lista de opciones de cita
+     */
+    public static List<CatalogOption> opcionesCita() {
+        if (ApiConfig.USE_MOCK_DATA) {
+            List<CatalogOption> ops = new ArrayList<>();
+            for (Models.Cita c : MockDataProvider.citas()) {
+                ops.add(new CatalogOption(c.idCita(),
+                        "Cita #" + c.idCita() + " - "
+                                + c.vehiculoDescripcion()));
+            }
+            return ops;
+        }
+        List<CatalogOption> ops = new ArrayList<>();
+        for (Models.Cita c : citas()) {
+            String veh = NameResolver.vehiculoDeCita(c.idCita());
+            ops.add(new CatalogOption(c.idCita(),
+                    "Cita #" + c.idCita() + " - " + veh));
+        }
+        return ops;
+    }
+
+    /**
+     * Obtiene el catalogo de tipos de servicio como opciones de desplegable.
+     *
+     * @return lista de opciones de tipo de servicio
+     */
+    public static List<CatalogOption> opcionesTipoServicio() {
+        return opcionesCatalogo("tipo-servicio");
+    }
+
+    /**
+     * Obtiene el catalogo de estados de servicio como opciones de desplegable.
+     *
+     * @return lista de opciones de estado de servicio
+     */
+    public static List<CatalogOption> opcionesEstadoServicio() {
+        return opcionesCatalogo("estado-servicio");
+    }
+
+    /**
+     * Obtiene un catalogo simple como lista de opciones {@code id + nombre}.
+     *
+     * @param recurso segmento de ruta del catalogo
+     * @return lista de opciones (vacia si el catalogo no responde)
+     */
+    private static List<CatalogOption> opcionesCatalogo(String recurso) {
+        List<CatalogOption> ops = new ArrayList<>();
+        if (ApiConfig.USE_MOCK_DATA) {
+            return ops;
+        }
+        try {
+            String url = ApiConfig.getInstance().resolveEndpoint(recurso);
+            JsonNode array = extractArray(ApiHttpClient.getTree(url));
+            if (array != null && array.isArray()) {
+                for (JsonNode item : array) {
+                    int id = primerEntero(item, "id",
+                            "idTipoServicio", "idEstadoServicio");
+                    String nombre = item.has("nombre")
+                            ? item.get("nombre").asText("")
+                            : item.path("descripcion").asText("");
+                    if (id > 0) {
+                        ops.add(new CatalogOption(id,
+                                nombre.isBlank()
+                                        ? recurso + " #" + id : nombre));
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            System.err.println("[ApiService] No se pudo cargar el catalogo '"
+                    + recurso + "': " + ex.getMessage());
+        }
+        return ops;
+    }
+
+    /**
+     * Lee el primer entero presente entre varios nombres de campo.
+     *
+     * @param node   nodo JSON
+     * @param campos nombres candidatos
+     * @return el entero hallado, o 0
+     */
+    private static int primerEntero(JsonNode node, String... campos) {
+        for (String campo : campos) {
+            if (node.has(campo) && node.get(campo).canConvertToInt()) {
+                return node.get(campo).asInt(0);
+            }
         }
         return 0;
     }

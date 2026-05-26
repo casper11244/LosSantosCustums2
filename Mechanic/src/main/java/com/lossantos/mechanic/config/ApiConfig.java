@@ -40,6 +40,7 @@ public final class ApiConfig {
     private static final String KEY_PREFIX = "api.prefix";
     private static final String KEY_ANIM   = "ui.animations";
     private static final String KEY_MECANICO = "api.mecanico.id";
+    private static final String KEY_TALLER = "api.taller.id";
 
     // ---- Valores por defecto ----
     private static final String DEFAULT_HOST   = "localhost:8080";
@@ -50,6 +51,9 @@ public final class ApiConfig {
 
     /** Mecanico por defecto que ha iniciado sesion en la interfaz. */
     private static final int DEFAULT_MECANICO = 1;
+
+    /** Taller por defecto al que pertenece el mecanico. */
+    private static final int DEFAULT_TALLER = 1;
 
     /**
      * Bandera global para alternar entre datos simulados y la API real.
@@ -204,6 +208,27 @@ public final class ApiConfig {
      */
     public void setMecanicoId(int mecanicoId) {
         PREFS.putInt(KEY_MECANICO, mecanicoId);
+    }
+
+    /**
+     * Devuelve el identificador del taller al que pertenece el mecanico.
+     *
+     * <p>Se usa al registrar o editar un servicio: el campo {@code idTaller}
+     * del cuerpo JSON se rellena con este valor.</p>
+     *
+     * @return id del taller (1 por defecto)
+     */
+    public int getTallerId() {
+        return PREFS.getInt(KEY_TALLER, DEFAULT_TALLER);
+    }
+
+    /**
+     * Establece el identificador del taller del mecanico.
+     *
+     * @param tallerId nuevo id de taller
+     */
+    public void setTallerId(int tallerId) {
+        PREFS.putInt(KEY_TALLER, tallerId);
     }
 
     // =====================================================================

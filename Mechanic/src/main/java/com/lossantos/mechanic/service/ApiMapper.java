@@ -27,6 +27,10 @@ public final class ApiMapper {
     /**
      * Convierte un nodo JSON en un {@link Models.Servicio}.
      *
+     * <p>La API devuelve el mecanico como objeto anidado y los catalogos
+     * (tipo de servicio, estado, taller) como ids. Los nombres legibles se
+     * resuelven despues con {@code NameResolver}.</p>
+     *
      * @param n nodo JSON de un servicio
      * @return servicio del dominio
      */
@@ -36,16 +40,40 @@ public final class ApiMapper {
                 asInt(n, "idCita", "citaId"),
                 asText(n, "vehiculoDescripcion", "vehiculo",
                         "descripcionVehiculo"),
-                asText(n, "tipoServicio", "nombreTipoServicio",
-                        "tipo"),
-                asInt(n, "idMecanico", "mecanicoId"),
-                asText(n, "mecanicoNombre", "nombreMecanico"),
+                asIntObj(n, "idTipoServicio", "tipoServicioId"),
+                asText(n, "tipoServicio", "nombreTipoServicio", "tipo"),
+                mecanicoRef(n),
+                asIntObj(n, "idEstadoServicio", "estadoServicioId"),
                 asText(n, "estadoServicio", "nombreEstadoServicio",
                         "estado"),
                 asDouble(n, "precioAplicado", "precio"),
-                asText(n, "fechaRegistro"),
-                asText(n, "fechaEntrega"),
-                asText(n, "observaciones", "notas"));
+                asTextOrNull(n, "fechaRegistro"),
+                asTextOrNull(n, "fechaEntrega"),
+                asText(n, "observaciones", "notas"),
+                asIntObj(n, "idTaller", "tallerId"));
+    }
+
+    /**
+     * Lee la referencia anidada del mecanico de un servicio.
+     *
+     * <p>Soporta tanto el objeto anidado {@code "mecanico": { ... }} como el
+     * formato plano antiguo ({@code idMecanico} + {@code mecanicoNombre}).</p>
+     *
+     * @param n nodo JSON del servicio
+     * @return referencia al mecanico (nunca null)
+     */
+    private static Models.ServicioMecanicoRef mecanicoRef(JsonNode n) {
+        JsonNode mec = find(n, "mecanico");
+        if (mec != null && mec.isObject()) {
+            return new Models.ServicioMecanicoRef(
+                    asInt(mec, "idMecanico", "id_mecanico", "id"),
+                    asText(mec, "nombreCompleto", "nombre_completo",
+                            "nombre"));
+        }
+        // Respaldo: formato plano
+        return new Models.ServicioMecanicoRef(
+                asInt(n, "idMecanico", "mecanicoId"),
+                asText(n, "mecanicoNombre", "nombreMecanico"));
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -230,6 +258,21 @@ public final class ApiMapper {
         JsonNode found = find(node, names);
         if (found == null || found.isNull()) {
             return 0;
+        }
+        return found.asInt(0);
+    }
+
+    /**
+     * Lee un campo entero que puede ser {@code null} legitimamente.
+     *
+     * @param node  nodo JSON
+     * @param names nombres candidatos del campo
+     * @return valor {@code Integer}, o {@code null} si no existe o es nulo
+     */
+    private static Integer asIntObj(JsonNode node, String... names) {
+        JsonNode found = find(node, names);
+        if (found == null || found.isNull()) {
+            return null;
         }
         return found.asInt(0);
     }

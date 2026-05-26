@@ -51,35 +51,45 @@ public final class MockDataProvider {
         List<Models.Servicio> lista = new ArrayList<>();
         lista.add(new Models.Servicio(
                 1, 1, "Toyota Corolla LE 2022 - ABC-1234",
-                "Cambio de Aceite", 1, "Miguel Torres Reyes",
-                "En Progreso", 3500.00,
+                1, "Cambio de Aceite",
+                new Models.ServicioMecanicoRef(1, "Miguel Torres Reyes"),
+                2, "En Progreso", 3500.00,
                 "2025-06-20T09:30:00", null,
-                "Cambio de aceite sintetico, filtro de aire y revision general"));
+                "Cambio de aceite sintetico, filtro de aire y revision general",
+                1));
         lista.add(new Models.Servicio(
                 2, 3, "Nissan Sentra 2021 - XYZ-9876",
-                "Frenos", 1, "Miguel Torres Reyes",
-                "Pendiente", 2800.00,
+                2, "Frenos",
+                new Models.ServicioMecanicoRef(1, "Miguel Torres Reyes"),
+                1, "Pendiente", 2800.00,
                 "2025-06-21T11:00:00", null,
-                "Reemplazo de balatas delanteras y rectificado de discos"));
+                "Reemplazo de balatas delanteras y rectificado de discos",
+                1));
         lista.add(new Models.Servicio(
                 3, 5, "Honda Civic Sport 2023 - JKL-4567",
-                "Diagnostico", 1, "Miguel Torres Reyes",
-                "Requiere Aprobacion", 1200.00,
+                3, "Diagnostico",
+                new Models.ServicioMecanicoRef(1, "Miguel Torres Reyes"),
+                3, "Requiere Aprobacion", 1200.00,
                 "2025-06-22T08:15:00", null,
-                "Falla intermitente en sistema electrico, requiere escaner"));
+                "Falla intermitente en sistema electrico, requiere escaner",
+                1));
         lista.add(new Models.Servicio(
                 4, 7, "Mazda 3 Hatchback 2020 - MNO-7788",
-                "Suspension y Direccion", 1, "Miguel Torres Reyes",
-                "Completado", 5400.00,
+                4, "Suspension y Direccion",
+                new Models.ServicioMecanicoRef(1, "Miguel Torres Reyes"),
+                4, "Completado", 5400.00,
                 "2025-06-18T10:00:00", "2025-06-19T16:30:00",
-                "Cambio de amortiguadores y alineacion completa"));
+                "Cambio de amortiguadores y alineacion completa",
+                1));
         // Servicio de OTRO mecanico (no debe aparecer en "Mis Servicios")
         lista.add(new Models.Servicio(
                 5, 9, "Ford Focus 2019 - PQR-3344",
-                "Transmision", 2, "Laura Mendez Cruz",
-                "En Progreso", 8900.00,
+                5, "Transmision",
+                new Models.ServicioMecanicoRef(2, "Laura Mendez Cruz"),
+                2, "En Progreso", 8900.00,
                 "2025-06-20T13:00:00", null,
-                "Reconstruccion de transmision automatica"));
+                "Reconstruccion de transmision automatica",
+                1));
         return lista;
     }
 
